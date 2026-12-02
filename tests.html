@@ -23,6 +23,7 @@
   <script src="js/test-runner.js"></script>
   <script src="js/propuesta-core.js"></script>
   <script src="js/refinanciacion-core.js"></script>
+  <script src="js/caso.js"></script>
   <script src="js/casos-recientes.js"></script>
   <script>
     const C = window.PropuestaCore;
@@ -173,6 +174,99 @@
       storage.setItem(window.CasosRecientes.CLAVE, JSON.stringify([nuevo, { dni: "333", guardadoEn: t - 100 }]));
       cr.borrar("999");
       assertEq(guardados(), ["333"], "borrar también purga");
+    });
+
+    test("ficha: conserva el texto ingresado y solo acepta campos del caso", () => {
+      const ficha = window.Caso.crear();
+      ficha.actualizar({ nombre: "Ana Pérez", dni: "35.123.456", totalConInteres: "950.000,33", prestamos: 2, intruso: "no" });
+      assertEq(ficha.leer().totalConInteres, "950.000,33");
+      assertEq(ficha.leer().dni, "35.123.456");
+      assertEq(ficha.leer().prestamos, "2");
+      assertEq(ficha.leer().intruso, undefined);
+      const copia = ficha.leer();
+      copia.nombre = "Otro";
+      assertEq(ficha.leer().nombre, "Ana Pérez", "leer no expone el estado mutable");
+    });
+
+    test("ficha: identidad, productos y vencimiento no invalidan los planes", () => {
+      const ficha = window.Caso.crear();
+      const eventos = [];
+      ficha.suscribir((evento) => eventos.push(evento));
+      ficha.actualizar({ nombre: "Ana", dni: "123", prestamos: "2", cuotificaciones: "1", fechaVencISO: "2026-12-05" });
+      assertEq(eventos.length, 1);
+      assertEq(eventos[0].economico, false);
+      ficha.actualizar({ nombre: "Ana" });
+      assertEq(eventos.length, 1, "el change posterior al input no duplica la notificación");
+      ["capital", "totalConInteres", "diasMora", "fechaInicioMoraISO", "tipo"].forEach((campo) => {
+        ficha.actualizar({ [campo]: campo === "tipo" ? "tarjeta" : "123" });
+        assertEq(eventos[eventos.length - 1].economico, true, campo);
+      });
+      ficha.actualizar({ refiCuotas: "12", refiValorCuota: "58.000", refiAnticipo: "80.000", refiFecha: "2026-12-18" });
+      assertEq(eventos[eventos.length - 1].economico, false, "las condiciones de refinanciación no cambian las grillas");
+    });
+
+    test("ficha: cargar reemplaza el caso completo y descarta borradores anteriores", () => {
+      const ficha = window.Caso.crear();
+      ficha.actualizar({ nombre: "Anterior", capital: "200", refiCuotas: "18", pagoManual: "100", montoFDP: "90", refiDiaVenc: "10" });
+      ficha.cargar({ nombre: "Nueva", dni: "123", totalConInteres: "300" });
+      assertEq(ficha.leer().nombre, "Nueva");
+      ["capital", "refiCuotas", "pagoManual", "montoFDP", "refiDiaVenc"].forEach((campo) => assertEq(ficha.leer()[campo], "", campo));
+      assertEq(ficha.leer().tipo, "prestamo");
+      assertEq(ficha.leer().prestamos, "0");
+    });
+
+    test("ficha: nuevo caso notifica incluso vacío y restaura los valores iniciales", () => {
+      const ficha = window.Caso.crear();
+      let evento;
+      ficha.suscribir((e) => { evento = e; });
+      ficha.actualizar({ nombre: "Ana", dni: "123", tipo: "tarjeta", refiAnticipo: "100" });
+      ficha.limpiar();
+      assertEq(ficha.leer().nombre, "");
+      assertEq(ficha.leer().dni, "");
+      assertEq(ficha.leer().tipo, "prestamo");
+      assertEq(ficha.leer().refiAnticipo, "");
+      assertEq(evento.reemplazo, true);
+      evento = null;
+      ficha.limpiar();
+      assertEq(evento.reemplazo, true, "también permite limpiar un carrito sin titular");
+    });
+
+    test("ficha: corregir presentación conserva todos los importes de una foto", () => {
+      const original = Object.freeze({ nombre: "Ana", dni: "123", montoTotal: 1200006, capital: 1000000,
+        totalConInteres: 1200000.33, cuotas: 6, valorCuota: 200001, productos: { prestamos: 1 } });
+      const corregida = window.Caso.actualizarTitular(original, { nombre: "Ana Pérez", dni: "35.123.456" });
+      assertEq(corregida.nombre, "Ana Pérez");
+      assertEq(corregida.dni, "35.123.456");
+      ["montoTotal", "capital", "totalConInteres", "cuotas", "valorCuota", "productos"].forEach((campo) => assertEq(corregida[campo], original[campo], campo));
+      assertEq(original.nombre, "Ana", "la foto original sigue inmutable");
+      assertEq(Object.isFrozen(corregida), true);
+    });
+
+    test("refinanciación: una ficha de tarjeta no se puede refinanciar", () => {
+      const datos = { tipo: "tarjeta", nombre: "Ana", prestamos: 1, cuotificaciones: 0, montoTotal: 100000,
+        cuotas: 12, valorCuota: 10000, anticipo: 5000, fecha: "2026-12-18", diaVenc: 10, hoy: new Date(2026, 11, 2) };
+      ["propuesta", "confirmacion"].forEach((modo) => {
+        assertEq(window.RefinanciacionCore.validar(datos, modo).ok, false);
+        assertEq(window.RefinanciacionCore.validar({ ...datos, tipo: "prestamo" }, modo).ok, true);
+      });
+    });
+
+    test("casos recientes: la ficha no persiste borradores y vence justo a las 48 h", () => {
+      const memoria = new Map();
+      let ahora = 1000000000000;
+      const storage = { getItem: (k) => memoria.get(k) || null, setItem: (k, v) => memoria.set(k, v), removeItem: (k) => memoria.delete(k) };
+      const recientes = window.CasosRecientes.crear({ storage, ahora: () => ahora });
+      const ficha = window.Caso.crear();
+      ficha.actualizar({ nombre: "Ana", dni: "123", refiCuotas: "18", refiAnticipo: "50.000", montoFDP: "100" });
+      recientes.guardar(ficha.leer());
+      const guardado = recientes.listar()[0];
+      assertEq(guardado.nombre, "Ana");
+      ["refiCuotas", "refiAnticipo", "montoFDP"].forEach((c) => assertEq(guardado[c], undefined, c));
+      ahora += window.CasosRecientes.VIGENCIA_MS - 1;
+      assertEq(recientes.listar().length, 1);
+      ahora++;
+      assertEq(recientes.listar().length, 0);
+      assertEq(JSON.parse(storage.getItem(window.CasosRecientes.CLAVE)), [], "también se depura el storage");
     });
 
     mostrarResultados();
