@@ -27,85 +27,60 @@ window.Temporada = (function () {
   const raiz = document.documentElement;
   const estaActiva = () => raiz.dataset.temporada === "navidad";
 
-  // ---------- Nieve ----------
-  let nieve = null;
+  // ---------- Decoración de pantalla ----------
+  // Nieve, guirnalda y paisaje son elementos que se crean al prender y se sacan al apagar.
+  // La nieve es CSS puro (posiciones por múltiplos: parecen al azar y no saltan).
+  const PINO = "M0-60 13-36H7L20-14H11L26 12H-26L-11-14H-20L-7-36H-13z";
+  const ARBOLES = [[90, 112, 1], [170, 118, .7], [560, 128, .8], [640, 122, 1.1], [860, 108, .75], [1230, 98, .8], [1310, 108, 1.15]];
+  let decoracion = [];
 
-  function prenderNieve() {
-    if (nieve || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const canvas = document.createElement("canvas");
-    canvas.className = "nieve";
-    canvas.setAttribute("aria-hidden", "true");
-    document.body.prepend(canvas);
-    const ctx = canvas.getContext("2d");
-    let ancho = 0, alto = 0, copos = [], frame = 0, ultimo = 0;
+  function crear(tag, clase, html) {
+    const el = document.createElement(tag);
+    el.className = clase;
+    el.setAttribute("aria-hidden", "true");
+    if (html) el.innerHTML = html;
+    return el;
+  }
 
-    function medir() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      ancho = window.innerWidth;
-      alto = window.innerHeight;
-      canvas.width = ancho * dpr;
-      canvas.height = alto * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const cantidad = Math.round(Math.min(110, (ancho * alto) / 14000));
-      copos = Array.from({ length: cantidad }, () => nuevoCopo(true));
+  function prenderDecoracion() {
+    if (decoracion.length) return;
+    let copos = "";
+    for (let i = 0; i < 34; i++) {
+      const lado = 12 + (i % 4) * 3;
+      copos += `<i style="left:${(i * 37) % 100}%;width:${lado}px;height:${lado}px;` +
+        `opacity:${(0.22 + (i % 4) * 0.08).toFixed(2)};animation-duration:${16 + ((i * 7) % 13)}s;` +
+        `animation-delay:-${(i * 13) % 23}s"></i>`;
     }
+    const nieve = crear("div", "navidad-nieve", copos);
 
-    function nuevoCopo(enCualquierAltura) {
-      const r = 0.8 + Math.random() * 2.2;
-      return {
-        x: Math.random() * ancho,
-        y: enCualquierAltura ? Math.random() * alto : -6,
-        r,
-        vy: 14 + r * 12 + Math.random() * 10,      // px por segundo: los grandes caen más rápido
-        fase: Math.random() * Math.PI * 2,
-        amp: 6 + Math.random() * 16,
-        alfa: 0.35 + Math.random() * 0.5
-      };
-    }
+    const luces = crear("div", "navidad-luces", "<i></i>".repeat(60));   // 60 x 48px cubre 2880px
 
-    function dibujar(t) {
-      const dt = Math.min(0.05, (t - (ultimo || t)) / 1000);
-      ultimo = t;
-      ctx.clearRect(0, 0, ancho, alto);
-      for (const c of copos) {
-        c.y += c.vy * dt;
-        c.fase += dt * 0.9;
-        if (c.y > alto + 6) Object.assign(c, nuevoCopo(false));
-        const x = c.x + Math.sin(c.fase) * c.amp;
-        ctx.beginPath();
-        ctx.arc(x, c.y, c.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(238, 244, 251, ${c.alfa})`;
-        ctx.fill();
-      }
-      frame = requestAnimationFrame(dibujar);
-    }
+    const arboles = ARBOLES.map(([x, y, k]) =>
+      `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-4" y="10" width="8" height="14" fill="#4b3325"/>` +
+      `<path d="${PINO}" fill="#146b4c"/><path d="M0-60 13-36Q6-40 0-37T-13-36z" fill="#dce8ef"/></g>`).join("");
+    const svg = `<svg class="navidad-paisaje" viewBox="0 0 1440 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true">` +
+      `<path d="M0 120C240 60 420 150 700 105S1180 60 1440 115V200H0z" fill="#1f2c3a"/>${arboles}` +
+      `<path d="M0 158C300 105 520 180 820 145S1260 120 1440 160V200H0z" fill="#dce8ef" opacity=".9"/></svg>`;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = svg;
+    const paisajeSvg = tmp.firstChild;
 
-    function visibilidad() {
-      cancelAnimationFrame(frame);
-      ultimo = 0;
-      if (!document.hidden) frame = requestAnimationFrame(dibujar);
-    }
+    document.body.prepend(nieve, paisajeSvg);
+    const header = document.querySelector("header");
+    if (header) header.appendChild(luces);
+    decoracion = [nieve, paisajeSvg, luces];
+  }
 
-    medir();
-    window.addEventListener("resize", medir);
-    document.addEventListener("visibilitychange", visibilidad);
-    frame = requestAnimationFrame(dibujar);
-    nieve = {
-      apagar() {
-        cancelAnimationFrame(frame);
-        window.removeEventListener("resize", medir);
-        document.removeEventListener("visibilitychange", visibilidad);
-        canvas.remove();
-        nieve = null;
-      }
-    };
+  function apagarDecoracion() {
+    decoracion.forEach((el) => el.remove());
+    decoracion = [];
   }
 
   function aplicar(on) {
     if (on) raiz.dataset.temporada = "navidad";
     else delete raiz.dataset.temporada;
-    if (on) prenderNieve();
-    else if (nieve) nieve.apagar();
+    if (on) prenderDecoracion();
+    else apagarDecoracion();
     const btn = document.getElementById("btnFiestas");
     if (btn) {
       btn.setAttribute("aria-pressed", on ? "true" : "false");
