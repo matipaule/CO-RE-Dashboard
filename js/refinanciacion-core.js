@@ -71,6 +71,8 @@ window.RefinanciacionCore = (function () {
     const errores = [];
     const avisos = [];
 
+    if (datos.tipo === "tarjeta") errores.push("La tarjeta de crédito no se refinancia.");
+
     if (!(num(datos.cuotas) >= MIN_CUOTAS)) {
       errores.push("La cantidad de cuotas no puede ser menor a " + MIN_CUOTAS + ".");
     }

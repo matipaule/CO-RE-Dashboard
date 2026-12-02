@@ -1,6 +1,7 @@
 /** 1. NAVEGACIÓN Y MENÚ **/
 document.getElementById("menuToggle").addEventListener("click", () => {
-    document.getElementById("menuNav").classList.toggle("active");
+    const abierto = document.getElementById("menuNav").classList.toggle("active");
+    document.getElementById("menuToggle").setAttribute("aria-expanded", String(abierto));
 });
 
 const enlacesMenu = document.querySelectorAll('nav ul li a');
@@ -10,10 +11,13 @@ enlacesMenu.forEach(enlace => {
         const target = enlace.dataset.seccion;
         activarSeccion(target);
         document.getElementById("menuNav").classList.remove("active");
+        document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
     });
 });
 
 function activarSeccion(id) {
+    const copiaManual = document.getElementById("copiaManual");
+    if (copiaManual) copiaManual.hidden = true;
     enlacesMenu.forEach(a => {
         a.classList.remove('active');
         if(a.dataset.seccion === id) a.classList.add('active');
@@ -186,22 +190,34 @@ function recalcularNegociacion() {
     renderResumenes({ cuotas, pagoUnico: quitas.pagoUnico, quitaEnCuotas: quitas.quitaEnCuotas });
 }
 
-[
-    "nombreCuotaInput", "dniCuotaInput", "saldoInput", "moraInputCuotas", "fechaInicioMoraInputCuotas", "capitalCuotaInput",
-    "fechaVencInput", "cantPrestamosCuotas", "cantCuotificacionesCuotas", "tipoProductoCuotas",
-    "nombreInput", "dniInput", "totalConInteresInput", "moraInput", "fechaInicioMoraInput", "capitalInput",
-    "fechaVencInputQuita", "cantPrestamos", "cantCuotificaciones", "tipoProductoQuita"
-].forEach((id) => {
-    const campo = document.getElementById(id);
-    if (!campo) return;
-    campo.addEventListener(campo.tagName === "SELECT" ? "change" : "input", () => {
-        if (estadoOfertas.cuotas.size || estadoOfertas.pagoUnico.size || estadoOfertas.quitaEnCuotas.size || planElegido) {
-            invalidarNegociacion("Recalculá las opciones con los datos actuales.");
-        }
-    });
+let planElegido = null;
+
+document.getElementById("nuevoCaso").addEventListener("click", () => {
+    if (confirm("¿Iniciar un nuevo caso? Se descartarán los datos, planes y la selección del caso actual.")) {
+        Caso.limpiar();
+    }
 });
 
-let planElegido = null;
+Caso.suscribir(({ campos, reemplazo, economico }) => {
+    if (reemplazo || economico) {
+        invalidarNegociacion(reemplazo ? "" : "Recalculá las opciones con los datos actuales.");
+    } else if (campos.some((c) => ["nombre", "dni", "prestamos", "cuotificaciones", "fechaVencISO"].includes(c))) {
+        // Se renueva la presentación, nunca los importes calculados ni el plan elegido.
+        const datos = Propuestas.leerDeuda();
+        const vencimiento = campos.includes("fechaVencISO") ? contextoCuotasDelCalculo(datos) : null;
+        [contextoCuotas, contextoQuitas].forEach((contextos) => contextos.forEach((foto, id) => {
+            contextos.set(id, Object.freeze({ ...Caso.actualizarTitular(foto, datos),
+                productos: Object.freeze({ ...datos.productos }),
+                ...(vencimiento ? { fechaVenc: vencimiento.fechaVenc, fechaVencISO: vencimiento.fechaVencISO,
+                    diaVenc: vencimiento.diaVenc } : {}) }));
+        }));
+    }
+    if (reemplazo) {
+        const primerContacto = document.querySelector('input[name="instanciaGestion"][value="primer"]');
+        if (primerContacto) primerContacto.checked = true;
+    }
+    if (document.getElementById("resumenFDP")) actualizarResumenFDP();
+});
 
 function renderCuotas(opciones) {
     const cuerpo = document.querySelector("#tablaCuotas tbody");
@@ -265,14 +281,17 @@ function seleccionarPlanCuotas(id) {
     const fila = document.getElementById(`cuota-${id}`);
     if (fila) {
         fila.classList.add("esc-td-elegida");
-        fila.focus();
     }
     const selector = document.getElementById("selectorCuotas");
     if (selector) selector.value = id;
     renderAccionPlan();
+    if (document.activeElement.closest("#tablaCuotas")) {
+        document.querySelector("#accionPlan button").focus();
+    }
 }
 
 function planCuotasActual() {
+    if (!vencimientoNegociacionValido()) return null;
     if (planElegido && estadoOfertas.cuotas.get(planElegido.id) === planElegido) return planElegido;
     mostrarEstadoOfertas("estadoCuotas", false, "Recalculá las opciones con los datos actuales.");
     return null;
@@ -374,12 +393,33 @@ function copiarPlan(opcion, btn) {
     }
     const txt = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
 
-    navigator.clipboard.writeText(txt).then(() => {
-        if (window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
-        const original = btn.innerText;
-        btn.innerText = "¡Copiado!";
-        setTimeout(() => btn.innerText = original, 1200);
+    copiarTexto(txt, btn).then((copiado) => {
+        if (copiado && window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
     });
+}
+
+/** Confirmación breve y copia manual si el navegador no permite usar el portapapeles. */
+async function copiarTexto(texto, btn) {
+    const caja = document.getElementById("copiaManual");
+    try {
+        await navigator.clipboard.writeText(texto);
+    } catch (e) {
+        btn.after(caja);
+        caja.hidden = false;
+        const campo = document.getElementById("textoCopiaManual");
+        campo.value = texto;
+        campo.focus();
+        campo.select();
+        return false;
+    }
+    caja.hidden = true;
+    if (!btn.dataset.textoOriginal) btn.dataset.textoOriginal = btn.textContent;
+    clearTimeout(btn.copiaTimer);
+    btn.textContent = "Copiado";
+    btn.copiaTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.textoOriginal;
+    }, 2000);
+    return true;
 }
 
 /** 4b. GENERACIÓN DE PDFs **/
@@ -405,7 +445,7 @@ function encabezadoPDF(doc, titulo) {
     doc.setFillColor(220, 38, 38);
     doc.rect(0, 0, W, 36, "F");
     // Logo
-    try { doc.addImage(LOGO_B64, "PNG", M, 4, 52, 28); } catch(e) {}
+    try { doc.addImage(LOGO_B64, "PNG", M, 4, 52, 28, "logo-core", "FAST"); } catch(e) {}
     // Titulo derecha
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(11);
@@ -629,7 +669,7 @@ function generarPDFQuita(montoFinal, porcReal, tipoParam, datos, opcion) {
     }
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
 
     const tituloDoc = tipo === "tarjeta" ? "Acuerdo Cancelatorio — Tarjeta" : "Acuerdo Cancelatorio";
@@ -736,7 +776,7 @@ function generarPDFQuitaEnCuotas(opcion, datos) {
     }
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
     const hoy = encabezadoPDF(doc, "ACUERDO DE QUITA EN CUOTAS");
     const nroAcuerdo = "QCU-" + hoy.getFullYear() + "-" + String(Math.floor(Math.random() * 90000) + 10000);
@@ -958,6 +998,7 @@ function renderQuitaEnCuotas(opciones) {
 }
 
 function ofertaQuitaActual(id) {
+    if (!vencimientoNegociacionValido()) return null;
     const opcion = estadoOfertas.pagoUnico.get(id) || estadoOfertas.quitaEnCuotas.get(id);
     const contexto = contextoQuitas.get(id);
     if (opcion && contexto) return { opcion, contexto };
@@ -976,11 +1017,8 @@ function copiarChatQuita(id, btn) {
         return;
     }
     const mensaje = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
-    navigator.clipboard.writeText(mensaje).then(() => {
-        if (window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
-        const original = btn.innerText;
-        btn.innerText = "¡Copiado!";
-        setTimeout(() => { btn.innerText = original; }, 1000);
+    copiarTexto(mensaje, btn).then((copiado) => {
+        if (copiado && window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
     });
 }
 
@@ -998,18 +1036,12 @@ function agregarOfertaQuita(id) {
     Propuestas.agregarOpcion(opcionCompleta(opcion, contexto));
 }
 
-const AVISO_CAMBIO_TIPO =
-    "Cambiaste el tipo de producto. Volvé a calcular para ver las opciones que corresponden.";
-
-function cambiarTipoProducto() {
-    const tipoQuita = document.getElementById("tipoProductoQuita");
-    const tipoCuotas = document.getElementById("tipoProductoCuotas");
-    if (tipoQuita && tipoCuotas) {
-        const origen = document.activeElement;
-        if (origen === tipoCuotas) tipoQuita.value = tipoCuotas.value;
-        else tipoCuotas.value = tipoQuita.value;
+function vencimientoNegociacionValido() {
+    const venc = PropuestaCore.validarFechaVenc(document.getElementById("fechaVencInputQuita").value, new Date());
+    if (!venc.ok) {
+        ["estadoCuotas", "estadoPagoUnico", "estadoQuitaEnCuotas"].forEach((id) => mostrarEstadoOfertas(id, false, venc.motivo));
     }
-    invalidarNegociacion(AVISO_CAMBIO_TIPO);
+    return venc.ok;
 }
 
 /** 5. DATOS DE PAGO **/
@@ -1032,11 +1064,9 @@ function renderCaja() {
     cont.innerHTML = lineasCaja().map(([k, v]) => `<p><strong>${k}:</strong> ${v}</p>`).join("");
 }
 
-function copiarTodoPago() {
+function copiarTodoPago(btn) {
     const info = lineasCaja().map(([k, v]) => `${k.toUpperCase()}: ${v}`).join("\n");
-    navigator.clipboard.writeText(info).then(() => {
-        alert("¡Todos los datos de pago copiados!");
-    });
+    copiarTexto(info, btn);
 }
 
 /** Recibe una opción canónica y su contexto congelado desde Cuotas. */
@@ -1052,7 +1082,7 @@ function generarPDFCuotas(opcionOcuotas, contextoOValor, datosLegado) {
         : (PropuestaCore.parseMonto(document.getElementById("saldoInput").value || "0") || 0);
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
     
     // Encabezado
@@ -1401,7 +1431,7 @@ function generarPDFCancelacionManual({ nombre, dni, tipo, opcion, fechaVencStr, 
 
     // 4. CREACIÓN DEL PDF (DISEÑO ESTANDARIZADO)
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
     
     // Encabezado global

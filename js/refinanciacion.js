@@ -34,6 +34,7 @@ window.Refinanciacion = (function () {
    */
   function datosPropuesta() {
     return {
+      tipo: window.Caso.leer().tipo,
       nombre: texto("refiPropNombre"),
       prestamos: entero("refiPropPrestamos") || 0,
       cuotificaciones: entero("refiPropCuotificaciones") || 0,
@@ -49,6 +50,7 @@ window.Refinanciacion = (function () {
 
   function datosConfirmacion() {
     return {
+      tipo: window.Caso.leer().tipo,
       nombre: texto("refiConfNombre"),
       prestamos: entero("refiConfPrestamos") || 0,
       cuotificaciones: entero("refiConfCuotificaciones") || 0,
@@ -82,18 +84,14 @@ window.Refinanciacion = (function () {
    * quejarse—, así que el `if (!r.ok) return` es el único freno antes del portapapeles.
    * Los avisos sí dejan copiar —son cosas raras pero posibles— y quedan a la vista.
    */
-  function copiar(modo, armar, leer, idCaja, etiqueta) {
+  function copiar(modo, armar, leer, idCaja, btn) {
     const datos = leer();
     const r = C.validar(datos, modo);
     pintar(idCaja, r);
     if (!r.ok) return;
 
     const mensaje = armar(datos);
-    navigator.clipboard.writeText(mensaje).then(function () {
-      alert("💬 " + etiqueta + " copiada al portapapeles.");
-    }).catch(function () {
-      alert("⚠️ No se pudo copiar al portapapeles. Copiá el mensaje a mano:\n\n" + mensaje);
-    });
+    copiarTexto(mensaje, btn);
   }
 
   /**
@@ -135,32 +133,37 @@ window.Refinanciacion = (function () {
     "refiConfMontoTotal", "refiConfValorCuota", "refiConfAnticipo",
   ];
 
-  function vigilarFormato() {
+  function actualizarAlertasFormato() {
     CAMPOS_MONTO.forEach(function (id) {
       const el = $(id);
       const alerta = $(id + "Alerta");
       if (!el || !alerta) return;
-      el.addEventListener("input", function () {
-        const v = el.value;
-        const sospechoso = v.includes(".") && !v.includes(",") && v.split(".").pop().length <= 2;
-        alerta.textContent = sospechoso ? "⚠ ¿Usaste punto para decimales? Recordá usar la coma (,)" : "";
-      });
+      const v = el.value;
+      const sospechoso = v.includes(".") && !v.includes(",") && v.split(".").pop().length <= 2;
+      alerta.textContent = sospechoso ? "⚠ ¿Usaste punto para decimales? Recordá usar la coma (,)" : "";
     });
   }
 
   function init() {
     if (!$("refinanciacion")) return;
     prepararFechas();
-    vigilarFormato();
+    window.Caso.actualizar({ refiFecha: $("refiPropFecha").value });
+    actualizarAlertasFormato();
+
+    window.Caso.suscribir(function () {
+      // Una validación anterior no describe lo que ahora está cargado.
+      ["refiPropErrores", "refiConfErrores"].forEach((id) => { $(id).textContent = ""; });
+      actualizarAlertasFormato();
+    });
 
     $("subtabPropuesta").addEventListener("click", () => mostrarSub("propuesta"));
     $("subtabConfirmacion").addEventListener("click", () => mostrarSub("confirmacion"));
 
     $("btnCopiarPropuestaRefi").addEventListener("click", function () {
-      copiar("propuesta", C.armarPropuesta, datosPropuesta, "refiPropErrores", "Propuesta");
+      copiar("propuesta", C.armarPropuesta, datosPropuesta, "refiPropErrores", this);
     });
     $("btnCopiarConfirmacionRefi").addEventListener("click", function () {
-      copiar("confirmacion", C.armarConfirmacion, datosConfirmacion, "refiConfErrores", "Confirmación");
+      copiar("confirmacion", C.armarConfirmacion, datosConfirmacion, "refiConfErrores", this);
     });
   }
 
