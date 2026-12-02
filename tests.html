@@ -23,6 +23,7 @@
   <script src="js/test-runner.js"></script>
   <script src="js/propuesta-core.js"></script>
   <script src="js/refinanciacion-core.js"></script>
+  <script src="js/casos-recientes.js"></script>
   <script>
     const C = window.PropuestaCore;
 
@@ -70,6 +71,108 @@
       });
       assertIncluye(m, "12 cuotas de $10.000.-");
       assertIncluye(m, "Anticipo para activarla: $5.001.-");
+    });
+
+
+    test("parseMonto es estricto: lo que no es un monto bien escrito da NaN", () => {
+      ["1,234.56", "100abc200", "-200", "1.2.3", "12,345", "95.00.000", "abc", "1e5"].forEach((v) =>
+        assertEq(Number.isNaN(C.parseMonto(v)), true, v + " debe ser NaN"));
+      assertEq(C.parseMonto("400000.33"), 400000.33);
+      assertEq(C.parseMonto(" $ 950.000,33 "), 950000.33);
+      assertEq(C.parseMonto("0,5"), 0.5);
+    });
+
+    test("quita en cuotas: el descuento cierra con lo que se cobra (3 x $200.001)", () => {
+      const o = C.opcionesQuita({ saldoTotal: 1500000, capital: 1000001.43, diasMora: 200, tipo: "prestamo" })
+        .quitaEnCuotas.opciones[0];
+      assertEq(o.montoTotal, 600003);
+      assertEq(Math.round(o.descuentoCapital * 100), Math.round((1000001.43 - 600003) * 100));
+      assertEq(o.interesesCondonados, 1500000 - 1000001.43);
+      const casiTotal = C.opcionesQuita({ saldoTotal: 1000000.5, capital: 1000000.5, diasMora: 200, tipo: "prestamo" });
+      casiTotal.pagoUnico.opciones.forEach((x) => assertEq(x.descuentoCapital >= 0 && x.interesesCondonados >= 0, true, x.id));
+    });
+
+    test("carrito: 6 y 7 cuotas del mismo saldo con centavos se pueden combinar", () => {
+      const datos = { saldoTotal: 1200000.33, capital: 1000000, diasMora: 120, tipo: "prestamo" };
+      const por = (n) => Object.assign({ deuda: "prestamo" }, C.opcionesCuotas(datos).opciones.find((o) => o.cuotas === n));
+      assertEq(por(6).montoTotal, 1200006);
+      assertEq(por(7).montoTotal, 1200003);
+      assertEq(C.validarAgregado([por(6)], por(7)).ok, true);
+      assertEq(C.validarAgregado([por(7)], por(6)).ok, true);
+      const raro = Object.assign({}, por(7), { totalObjetivo: 1100000, montoTotal: 1100003 });
+      assertEq(C.validarAgregado([por(6)], raro).ok, false, "un plan realmente más barato con más cuotas sigue rechazado");
+    });
+
+    test("cuenta con quita: monto menor al saldo, aunque el porcentaje redondee a 0", () => {
+      const datos = { saldoTotal: 1001000, capital: 1000000, diasMora: 200, tipo: "tarjeta" };
+      const o = C.opcionesQuita(datos).pagoUnico.opciones.find((x) => x.quita === 0 && !x.esPagoTotal);
+      assertEq(o.quitaSobreTotal, 0);
+      assertEq(C.conQuitaEfectiva(o), true);
+      assertEq(C.conQuitaEfectiva(C.opcionesQuita(datos).pagoUnico.opciones.find((x) => x.esPagoTotal)), false);
+      const msg = C.armarMensaje([Object.assign({}, o, { deuda: "tarjeta", fechaInicioMoraISO: "2026-01-01",
+        totalConInteres: 1001000, fechaVenc: "05 de diciembre de 2026", fechaVencISO: "2026-12-05", productos: {} })], { nombre: "Ana" }, {});
+      assertIncluye(msg, C.datosCuenta("tarjeta", true).cbu);
+      assertNoIncluye(msg, C.datosCuenta("tarjeta", false).cbu);
+    });
+
+    test("revalidarCarrito saca la quita del 50% si la mora baja a 29 días", () => {
+      const datos = { saldoTotal: 1500000, capital: 1000000, diasMora: 200, tipo: "prestamo" };
+      const base = { deuda: "prestamo", totalConInteres: 1500000, fechaInicioMoraISO: "2026-05-01", fechaVencISO: "2026-12-05", diasMora: 200, productos: {} };
+      const q50 = Object.assign({}, base, C.opcionesQuita(datos).pagoUnico.opciones.find((x) => x.quita === 50));
+      const hoy = new Date(2026, 11, 2);
+      const mismos = { tipo: "prestamo", totalConInteres: 1500000, capital: 1000000, diasMora: 200, fechaInicioMoraISO: "2026-05-01" };
+      assertEq(C.revalidarCarrito([q50], mismos, hoy).vigentes.length, 1);
+      const cambio = C.revalidarCarrito([q50], Object.assign({}, mismos, { diasMora: 29 }), hoy);
+      assertEq(cambio.vigentes.length, 0);
+      assertIncluye(cambio.rechazadas[0].motivo, "29");
+      const vencida = Object.assign({}, q50, { fechaVencISO: "2026-12-01" });
+      assertEq(C.revalidarCarrito([vencida], mismos, hoy).rechazadas.length, 1, "vencimiento pasado");
+      const sinTope = Object.assign({}, q50, { diasMora: 100 });
+      assertEq(C.revalidarCarrito([sinTope], { tipo: "tarjeta" }, hoy).rechazadas.length, 1, "quita 50% con 100 días supera el tope");
+    });
+
+    test("validarFechaVenc rechaza el año equivocado y las fechas inexistentes", () => {
+      const hoy = new Date(2026, 11, 2);
+      assertEq(C.validarFechaVenc("", hoy).ok, true);
+      assertEq(C.validarFechaVenc("2026-12-02", hoy).ok, true);
+      assertEq(C.validarFechaVenc("2027-01-02", hoy).ok, true);
+      assertEq(C.validarFechaVenc("2026-01-02", hoy).ok, false, "02/01/2026 en diciembre de 2026");
+      assertEq(C.validarFechaVenc("2028-01-02", hoy).ok, false);
+      assertEq(C.validarFechaVenc("2026-02-31", hoy).ok, false);
+      assertEq(C.validarFechaVenc("0026-12-05", hoy).ok, false);
+    });
+
+    test("el día 29 a 31 de las cuotas aclara qué pasa en los meses que no lo tienen", () => {
+      assertEq(C.textoDiaVenc(15), "el día 15 de cada mes");
+      assertIncluye(C.textoDiaVenc(31), "o el último del mes");
+      const m = window.RefinanciacionCore.armarConfirmacion({ nombre: "Ana", prestamos: 1, cuotificaciones: 0, montoTotal: 100000, cuotas: 12,
+        valorCuota: 10000, anticipo: 5000, fecha: "2026-12-04", diaVenc: 31 });
+      assertIncluye(m, "Vencen el día 31 de cada mes (o el último del mes)");
+    });
+
+    test("refinanciación: la confirmación de un plan aprobado no re-exige 7 días hábiles", () => {
+      const R = window.RefinanciacionCore;
+      const base = { nombre: "Ana", prestamos: 1, cuotificaciones: 0, montoTotal: 100000, cuotas: 12, valorCuota: 10000,
+        anticipo: 5000, fecha: "2026-12-04", diaVenc: 10, hoy: new Date(2026, 11, 2) };
+      assertEq(R.validar(base, "confirmacion").ok, true, "anticipo 04/12 con hoy 02/12");
+      assertEq(R.validar(base, "propuesta").ok, false, "la propuesta sí exige 7 hábiles");
+      assertEq(R.validar(Object.assign({}, base, { fecha: "2026-12-01" }), "confirmacion").ok, false, "fecha pasada");
+      assertEq(R.validar(Object.assign({}, base, { fecha: "2026-12-02" }), "confirmacion").ok, true, "hoy");
+    });
+
+    test("casos recientes: nada de más de 48 h queda en el storage (al crear ni al escribir)", () => {
+      const datos = {}; let t = 1000000000000;
+      const storage = { getItem: (k) => (k in datos ? datos[k] : null), setItem: (k, v) => { datos[k] = String(v); }, removeItem: (k) => { delete datos[k]; } };
+      const viejo = { dni: "111", guardadoEn: t - 49 * 3600 * 1000 };
+      const nuevo = { dni: "222", guardadoEn: t - 1000 };
+      storage.setItem(window.CasosRecientes.CLAVE, JSON.stringify([viejo, nuevo]));
+      const cr = window.CasosRecientes.crear({ storage, ahora: () => t });
+      const guardados = () => JSON.parse(storage.getItem(window.CasosRecientes.CLAVE)).map((c) => c.dni);
+      assertEq(guardados(), ["222"], "purgado al crear, sin listar");
+      t += 49 * 3600 * 1000;
+      storage.setItem(window.CasosRecientes.CLAVE, JSON.stringify([nuevo, { dni: "333", guardadoEn: t - 100 }]));
+      cr.borrar("999");
+      assertEq(guardados(), ["333"], "borrar también purga");
     });
 
     mostrarResultados();

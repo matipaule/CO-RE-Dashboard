@@ -480,13 +480,23 @@
         <section id="caja" class="pagina-oculta card">
             <h2>🏦 Información de Pago</h2>
             <div class="ayuda-item" style="border-left: 4px solid var(--primary);">
-                <div id="datosTransferenciaCompleto">
-                    <p><strong>Razón Social:</strong> UALÁ BANK S.A.U.</p>
-                    <p><strong>CUIT:</strong> 30-71565463-2</p>
-                    <p><strong>CBU:</strong> 3840200500000045539941</p>
-                    <p><strong>Alias:</strong> UALABANK.PMO</p>
-                    <p><strong>Banco:</strong> WILOBANK SAU</p>
+                <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:15px;">
+                    <div style="flex:1; min-width:200px;">
+                        <label for="cajaTipo">Tipo de caso</label>
+                        <select id="cajaTipo" onchange="renderCaja()">
+                            <option value="prestamo">Préstamo / cuotificación</option>
+                            <option value="tarjeta">Tarjeta de crédito</option>
+                        </select>
+                    </div>
+                    <div id="cajaQuitaGrupo" style="flex:1; min-width:200px;" hidden>
+                        <label for="cajaQuita">Propuesta</label>
+                        <select id="cajaQuita" onchange="renderCaja()">
+                            <option value="con">Con quita</option>
+                            <option value="sin">Sin quita (pago total)</option>
+                        </select>
+                    </div>
                 </div>
+                <div id="datosTransferenciaCompleto"></div>
                 <button class="btn-main" style="margin-top: 15px; width: 100%;" onclick="copiarTodoPago()">
                     📋 Copiar Datos Completos
                 </button>
