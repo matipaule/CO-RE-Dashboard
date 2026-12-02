@@ -1,45 +1,8 @@
 /**
- * Carrito de propuestas y sincronización entre solapas.
+ * Carrito de propuestas. La ficha y sus espejos viven en caso.js.
  * La lógica pura vive en propuesta-core.js; acá solo hay estado y DOM.
  */
 window.Propuestas = (function () {
-
-  /**
-   * Pares de campos que representan el mismo dato en las dos solapas.
-   *
-   * El `<select>` de tipo entra igual que los `<input>`: al cambiarlo dispara `input` antes
-   * que `change`, así que el espejo copia el valor y recién después corre el `onchange` del
-   * HTML. El espejo NO dispara eventos al escribir el otro lado —por eso los dos selectores
-   * llevan su propio `onchange="cambiarTipoProducto()"` en el HTML—.
-   */
-  const ESPEJOS = [
-    ["nombreInput", "nombreCuotaInput"],
-    ["dniInput", "dniCuotaInput"],
-    ["capitalInput", "capitalCuotaInput"],
-    ["totalConInteresInput", "saldoInput"],
-    ["moraInput", "moraInputCuotas"],
-    ["fechaInicioMoraInput", "fechaInicioMoraInputCuotas"],
-    ["fechaVencInputQuita", "fechaVencInput"],
-    ["tipoProductoQuita", "tipoProductoCuotas"],
-    ["cantPrestamos", "cantPrestamosCuotas"],
-    ["cantCuotificaciones", "cantCuotificacionesCuotas"],
-  ];
-
-  function sincronizarCampos() {
-    ESPEJOS.forEach(function (par) {
-      const a = document.getElementById(par[0]);
-      const b = document.getElementById(par[1]);
-      if (!a || !b) return;
-      const copiarEInvalidar = function (origen, destino) {
-        destino.value = origen.value;
-        if (typeof window.invalidarNegociacion === "function") window.invalidarNegociacion();
-      };
-      a.addEventListener("input", function () { copiarEInvalidar(a, b); });
-      b.addEventListener("input", function () { copiarEInvalidar(b, a); });
-      a.addEventListener("change", function () { copiarEInvalidar(a, b); });
-      b.addEventListener("change", function () { copiarEInvalidar(b, a); });
-    });
-  }
 
   const num = (id) => {
     const v = (document.getElementById(id) || {}).value || "0";
@@ -462,7 +425,22 @@ window.Propuestas = (function () {
   }
 
   function iniciar() {
-    sincronizarCampos();
+    window.Caso.suscribir(function ({ datos, campos, reemplazo }) {
+      if (reemplazo) { limpiar(); return; }
+      const titular = campos.includes("nombre") || campos.includes("dni");
+      const productos = campos.includes("prestamos") || campos.includes("cuotificaciones");
+      if (!titular && !productos) return;
+      _propuesta.forEach((foto, clave) => {
+        let corregida = titular ? window.Caso.actualizarTitular(foto, datos) : foto;
+        if (productos && foto.deuda === datos.tipo) {
+          corregida = Object.freeze({ ...corregida, productos: Object.freeze({
+            prestamos: parseInt(datos.prestamos, 10) || 0, cuotificaciones: parseInt(datos.cuotificaciones, 10) || 0
+          }) });
+        }
+        _propuesta.set(clave, corregida);
+      });
+      render();
+    });
     restaurarOperador();
   }
 

@@ -92,24 +92,6 @@ window.CasosRecientes = (function () {
     return { guardar, listar, borrar, borrarTodos, registrarEnvio };
   }
 
-  /**
-   * Los 10 datos que Quitas y Cuotas comparten: [campo, id en Quitas, id en Cuotas].
-   * Es el mismo orden que ESPEJOS en propuestas.js. Al cargar se escriben los dos ids,
-   * porque asignar `value` por código no dispara el espejo.
-   */
-  const PARES = [
-    ["nombre", "nombreInput", "nombreCuotaInput"],
-    ["dni", "dniInput", "dniCuotaInput"],
-    ["capital", "capitalInput", "capitalCuotaInput"],
-    ["totalConInteres", "totalConInteresInput", "saldoInput"],
-    ["diasMora", "moraInput", "moraInputCuotas"],
-    ["fechaInicioMoraISO", "fechaInicioMoraInput", "fechaInicioMoraInputCuotas"],
-    ["fechaVencISO", "fechaVencInputQuita", "fechaVencInput"],
-    ["tipo", "tipoProductoQuita", "tipoProductoCuotas"],
-    ["prestamos", "cantPrestamos", "cantPrestamosCuotas"],
-    ["cuotificaciones", "cantCuotificaciones", "cantCuotificacionesCuotas"],
-  ];
-
   let casos = null;
   let reloj = null;
   let doc = null;
@@ -240,11 +222,7 @@ window.CasosRecientes = (function () {
   /** Lo llama `recalcularNegociacion` con los datos que el operador acaba de calcular. */
   function guardarDesdeFormulario() {
     if (!casos || !doc) return;
-    const caso = {};
-    PARES.forEach(([campo, idQuitas]) => {
-      caso[campo] = (doc.getElementById(idQuitas) || {}).value || "";
-    });
-    casos.guardar(caso);
+    casos.guardar(window.Caso.leer());
     render();
   }
 
@@ -257,15 +235,9 @@ window.CasosRecientes = (function () {
       return;
     }
     const hoy = isoLocal(reloj());
-    PARES.forEach(([campo, idQuitas, idCuotas]) => {
-      let valor = (campo === "dni" ? dniVisible(caso) : caso[campo]) || "";
-      // Un vencimiento que ya pasó no se vuelve a ofrecer: vacío, el PDF usa el default de 48 h.
-      if (campo === "fechaVencISO" && valor && valor < hoy) valor = "";
-      [idQuitas, idCuotas].forEach((id) => {
-        const el = doc.getElementById(id);
-        if (el) el.value = valor;
-      });
-    });
+    // Un vencimiento pasado no se vuelve a ofrecer; vacío conserva el default de 48 h.
+    window.Caso.cargar({ ...caso, dni: dniVisible(caso),
+      fechaVencISO: caso.fechaVencISO && caso.fechaVencISO >= hoy ? caso.fechaVencISO : "" });
     if (typeof window.recalcularNegociacion === "function") window.recalcularNegociacion();
     avisar(`Cargado: ${caso.nombre || "Sin nombre"} (DNI ${dniVisible(caso)})`);
   }
@@ -345,5 +317,5 @@ window.CasosRecientes = (function () {
     iniciar({ storage: storageDelNavegador(), ahora: () => Date.now(), document: window.document });
   }
 
-  return { crear, VIGENCIA_MS, MAX_CASOS, CLAVE, PARES, filtrar, iniciar, render, guardarDesdeFormulario, cargar, registrarEnvio };
+  return { crear, VIGENCIA_MS, MAX_CASOS, CLAVE, filtrar, iniciar, render, guardarDesdeFormulario, cargar, registrarEnvio };
 })();

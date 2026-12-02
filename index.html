@@ -45,6 +45,7 @@
             <input type="text" id="inputOperador" placeholder="Tu nombre" maxlength="40"
                    autocomplete="off"
                    oninput="localStorage.setItem('co_re_operador', this.value)">
+            <button type="button" id="nuevoCaso" class="copiar-btn">Nuevo caso</button>
         </div>
 
         <section id="inicio" class="pagina-activa card">
@@ -179,7 +180,7 @@
                     <label for="tipoProductoCuotas">Tipo de producto</label>
                     <div class="input-wrapper">
                         <span class="currency-symbol">💼</span>
-                        <select id="tipoProductoCuotas" onchange="cambiarTipoProducto()" style="padding: 12px 14px 12px 45px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; color:white; width:100%; box-sizing:border-box; appearance:none;">
+                        <select id="tipoProductoCuotas" style="padding: 12px 14px 12px 45px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; color:white; width:100%; box-sizing:border-box; appearance:none;">
                             <option value="prestamo">Préstamo / Cuotificación</option>
                             <option value="tarjeta">Tarjeta de crédito</option>
                         </select>
@@ -299,7 +300,7 @@
                     <label for="tipoProductoQuita">Tipo de producto</label>
                     <div class="input-wrapper">
                         <span class="currency-symbol">💼</span>
-                        <select id="tipoProductoQuita" onchange="cambiarTipoProducto()" style="padding: 12px 14px 12px 45px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; color:white; width:100%; box-sizing:border-box; appearance:none;">
+                        <select id="tipoProductoQuita" style="padding: 12px 14px 12px 45px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; color:white; width:100%; box-sizing:border-box; appearance:none;">
                             <option value="prestamo">Préstamo / Cuotificación</option>
                             <option value="tarjeta">Tarjeta de crédito</option>
                         </select>
@@ -900,6 +901,7 @@
 </main>
 
 <script src="js/propuesta-core.js"></script>
+<script src="js/caso.js"></script>
 <script src="js/script.js"></script>
 <script src="js/propuestas.js"></script>
 <script src="js/casos-recientes.js"></script>
