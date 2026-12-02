@@ -111,7 +111,7 @@ window.Propuestas = (function () {
   }
 
   function avisarOpcionesInvalidas(rechazadas) {
-    alert(
+    avisar(
       "⚠️ " + (rechazadas.length === 1 ? "Esta opción del carrito ya no es válida" : "Estas opciones del carrito ya no son válidas") +
       " con los datos actuales:\n\n" + rechazadas.map((r) => "• " + r.motivo).join("\n") +
       "\n\nQuitalas del carrito (✕) o recalculá y volvé a cargarlas."
@@ -119,7 +119,7 @@ window.Propuestas = (function () {
   }
 
   function avisarOtroTitular(otro, d) {
-    alert(
+    avisar(
       "⚠️ El carrito tiene opciones cargadas para otro titular: " +
       (otro.nombre || "(sin nombre)") + ", DNI " + (otro.dni || "(sin DNI)") + ".\n\n" +
       "En pantalla figura " + (d.nombre || "(sin nombre)") + ", DNI " + (d.dni || "(sin DNI)") +
@@ -146,11 +146,11 @@ window.Propuestas = (function () {
     if (otro) { avisarOtroTitular(otro, candidata); return { ok: false }; }
     const cambio = datosDeFotoQueCambiaron(candidata);
     if (cambio) {
-      alert("⚠️ Ya hay opciones cargadas para esta deuda con " + cambio + ".\n\nLimpiá el carrito y volvé a cargar las opciones.");
+      avisar("⚠️ Ya hay opciones cargadas para esta deuda con " + cambio + ".\n\nLimpiá el carrito y volvé a cargar las opciones.");
       return { ok: false };
     }
     const v = window.PropuestaCore.validarAgregado(enCarrito, candidata);
-    if (!v.ok) { alert("⚠️ " + v.motivo); return v; }
+    if (!v.ok) { avisar("⚠️ " + v.motivo); return v; }
     if (v.confirmar && !confirm("⚠️ " + v.confirmar)) return { ok: false, cancelada: true };
     _propuesta.set(clave, candidata);
     render();
@@ -174,7 +174,7 @@ window.Propuestas = (function () {
     }, base);
     if (desactualizado) {
       const resultado = { ok: false, motivo: "Los datos en pantalla cambiaron después de calcular: " + desactualizado + ". Recalculá." };
-      alert("⚠️ " + resultado.motivo);
+      avisar("⚠️ " + resultado.motivo);
       return resultado;
     }
     const fecha = opcion.fechaVenc ? { fechaVenc: opcion.fechaVenc, fechaVencISO: opcion.fechaVencISO } : fechaVencDe();
@@ -223,10 +223,10 @@ window.Propuestas = (function () {
     if (chocaTitular(o, d)) { avisarOtroTitular(o, d); return; }
 
     if (!o.nombre || !o.dni) {
-      alert(
+      avisar(
         "⚠️ Esta opción se cargó antes de completar el titular.\n\n" +
         "Completá el nombre y el DNI en la ficha y volvé a armar la propuesta " +
-        "(💬 ARMAR PROPUESTA) para que queden en el acuerdo."
+        "(Armar propuesta) para que queden en el acuerdo."
       );
       return;
     }
@@ -357,7 +357,7 @@ window.Propuestas = (function () {
     const items = listar();
     if (items.length === 0) return;
     const d = leerDeuda();
-    if (!d.nombre || !d.dni) { alert("⚠️ Completá el nombre y el DNI del titular."); return; }
+    if (!d.nombre || !d.dni) { avisar("⚠️ Completá el nombre y el DNI del titular."); return; }
 
     const otro = items.filter((o) => chocaTitular(o, d))[0];
     if (otro) { avisarOtroTitular(otro, d); return; }
@@ -387,7 +387,7 @@ window.Propuestas = (function () {
     completarTitularVacio(items, d);
     const fotosActualizadas = listar();
     if (fotosActualizadas.some((o) => !o.fechaInicioMoraISO)) {
-      alert("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
+      avisar("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
       return;
     }
     const invalidas = opcionesInvalidas(fotosActualizadas, d);

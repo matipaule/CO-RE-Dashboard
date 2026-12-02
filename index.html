@@ -44,7 +44,7 @@
             <li><a href="#" data-seccion="fdp">PDF FDP</a></li>
             <li><a href="#" data-seccion="refinanciacion">Refinanciación</a></li>
             <li><a href="#" data-seccion="caja">Datos de pago</a></li>
-            <li><a href="#" data-seccion="politicas">Politicas</a></li>
+            <li><a href="#" data-seccion="politicas">Políticas</a></li>
             <li><a href="#" data-seccion="faq">FAQ</a></li>
             <li><a href="#" data-seccion="guia">Manual de uso</a></li>
         </ul>
@@ -95,7 +95,7 @@
                     <p>CBU, Alias y CUIT.</p>
                 </a>
                 <a class="card-acceso" href="#politicas" onclick="navegarA('politicas'); return false;">
-                    <h3>Politicas</h3>
+                    <h3>Políticas</h3>
                     <p>Políticas y tips de cierre.</p>
                 </a>
                 <a class="card-acceso" href="#faq" onclick="navegarA('faq'); return false;">
@@ -193,8 +193,9 @@
                         </select>
                     </div>
                 </div>
-                <button onclick="calcularCuotas()" class="btn-main">Generar Planes</button>
+                <button onclick="calcularCuotas()" class="btn-main">Generar planes</button>
             </div>
+            <div class="col-resultados" id="resultadosCuotas">
             <section class="resumen-comercial" aria-labelledby="tituloResumenCuotas">
                 <h3 id="tituloResumenCuotas">Resumen comercial</h3>
                 <p>Elegí cualquier camino para ir a sus ofertas autorizadas.</p>
@@ -229,6 +230,7 @@
                     </thead>
                     <tbody></tbody>
                 </table>
+            </div>
             </div>
         </section>
 
@@ -317,8 +319,9 @@
                     <input type="date" id="fechaVencInputQuita" style="padding-left:14px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 14px; color:white; width:100%; box-sizing:border-box;">
                     <p style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Si no completás una fecha, el PDF mostrará vencimiento a 48 hs.</p>
                 </div>
-                <button onclick="generarEscalaQuitas()" class="btn-main btn-ancho-completo">CALCULAR QUITAS</button>
+                <button onclick="generarEscalaQuitas()" class="btn-main btn-ancho-completo">Calcular quitas</button>
             </div>
+            <div class="col-resultados" id="resultadosQuitas">
 
             <section class="resumen-comercial" aria-labelledby="tituloResumenQuitas">
                 <h3 id="tituloResumenQuitas">Resumen comercial</h3>
@@ -346,6 +349,7 @@
                         </table>
                     </div>
                 </article>
+            </div>
             </div>
         </section>
 
@@ -422,7 +426,7 @@
                     </div>
                 </div>
                 
-                <button onclick="generarPDFPuroManual()" class="btn-main" style="width: 100%; margin-top: 15px;">📄 VALIDAR Y GENERAR ACUERDO</button>
+                <button onclick="generarPDFPuroManual()" class="btn-main" style="width: 100%; margin-top: 15px;">Validar y generar acuerdo</button>
             </div>
         </section>
 
@@ -479,7 +483,7 @@
                     </div>
                 </div>
                 <div id="resumenFDP" class="ayuda-item" role="status" style="white-space: pre-line;">Ingresá el saldo total, el capital y el monto aprobado para ver el resumen del acuerdo.</div>
-                <button type="submit" class="btn-main">📄 GENERAR PDF FDP</button>
+                <button type="submit" class="btn-main">Generar PDF FDP</button>
             </form>
         </section>
 
@@ -504,7 +508,7 @@
                 </div>
                 <div id="datosTransferenciaCompleto"></div>
                 <button class="btn-main" style="margin-top: 15px; width: 100%;" onclick="copiarTodoPago(this)">
-                    📋 Copiar Datos Completos
+                    Copiar datos completos
                 </button>
             </div>
         </section>
@@ -818,7 +822,7 @@
                     <small class="nota-campo">Ualá tarda 7 días hábiles como mínimo en aprobar el plan. No contempla feriados: si la semana tiene uno, sumá margen.</small>
 
                     <div id="refiPropErrores" class="errores-campo"></div>
-                    <button id="btnCopiarPropuestaRefi" class="btn-main" style="width: 100%;">COPIAR PROPUESTA</button>
+                    <button id="btnCopiarPropuestaRefi" class="btn-main" style="width: 100%;">Copiar propuesta</button>
                 </div>
             </div>
 
@@ -881,7 +885,7 @@
                     </div>
 
                     <div id="refiConfErrores" class="errores-campo"></div>
-                    <button id="btnCopiarConfirmacionRefi" class="btn-main" style="width: 100%;">COPIAR CONFIRMACIÓN</button>
+                    <button id="btnCopiarConfirmacionRefi" class="btn-main" style="width: 100%;">Copiar confirmación</button>
                 </div>
             </div>
         </section>
@@ -899,7 +903,7 @@
                 <label><input type="radio" name="instanciaGestion" value="primer" checked> Primer contacto</label>
                 <label><input type="radio" name="instanciaGestion" value="previa"> Ya hubo gestión previa</label>
             </div>
-            <button class="btn-main" onclick="Propuestas.copiarMensaje(this)">ARMAR PROPUESTA</button>
+            <button class="btn-main" onclick="Propuestas.copiarMensaje(this)">Armar propuesta</button>
         </div>
 
         <div id="copiaManual" class="copia-manual" hidden>
