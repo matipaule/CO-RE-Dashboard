@@ -7,7 +7,7 @@ window.PropuestaCore = (function () {
 
   /** Tope de quita sobre capital según días de mora, según onboarding. */
   const TRAMOS_MORA = [
-    { dias: 180, tope: 50 },
+    { dias: 180, tope: 70 },
     { dias: 150, tope: 40 },
     { dias: 120, tope: 30 },
     { dias: 90, tope: 20 },
@@ -49,14 +49,16 @@ window.PropuestaCore = (function () {
   }
 
   /**
-   * Monto escrito por el operador -> número. NaN si no hay ni un dígito.
-   * Acepta "950.000,33", "950000,33", "$ 950.000" y "950000.33": un solo punto seguido de 1 o 2
-   * dígitos y sin coma es decimal (los miles siempre van de a 3).
-   * Antes cada pantalla repetía `replace(/\./g,"")` y "950000.33" se leía como 95.000.033.
+   * Monto escrito por el operador -> número. NaN si no es un monto bien escrito.
+   * Acepta "$" y espacios alrededor de un número en formato argentino ("950.000,33",
+   * "950000,33", "950.000") o de un número plano con un solo punto y 1 o 2 decimales
+   * ("950000.33": los miles siempre van de a 3). Todo lo demás es NaN y cada pantalla
+   * muestra su "monto inválido": "1,234.56" ya no se lee como 1,23 ni "100abc200" como 100200.
    */
   function parseMonto(v) {
-    let s = String(v == null ? "" : v).replace(/[^0-9.,-]/g, "");
-    if (s.indexOf(",") === -1 && /^-?\d*\.\d{1,2}$/.test(s)) s = s.replace(".", ",");
+    const s = String(v == null ? "" : v).trim().replace(/^\$\s*/, "").trim();
+    if (/^\d+\.\d{1,2}$/.test(s)) return parseFloat(s);
+    if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(s)) return NaN;
     return parseFloat(s.replace(/\./g, "").replace(",", "."));
   }
 
@@ -73,6 +75,8 @@ window.PropuestaCore = (function () {
       : pesosArriba(capital * (1 - quita / 100));
     const valorCuota = Math.ceil(totalObjetivo / cuotas);
     const montoTotal = valorCuota * cuotas;
+    // El descuento se mide contra lo que de verdad se cobra (valorCuota * cuotas), no contra el objetivo.
+    const sinQuita = esPagoTotal || modalidad === "cuotas_sin_quita";
     const prioridad = esPagoTotal
       ? { prioridad: "verde", motivoPrioridad: "Prioriza la cancelación total inmediata, sin quita." }
       : prioridadPara(modalidad, quita);
@@ -81,8 +85,8 @@ window.PropuestaCore = (function () {
       esPagoTotal,
       quitaSobreTotal: Math.round((1 - montoTotal / saldoTotal) * 100), cuotas,
       saldoTotal, capital,
-      interesesCondonados: esPagoTotal || modalidad === "cuotas_sin_quita" ? 0 : Math.max(0, saldoTotal - capital),
-      descuentoCapital: esPagoTotal || modalidad === "cuotas_sin_quita" ? 0 : Math.max(0, capital - totalObjetivo),
+      interesesCondonados: sinQuita ? 0 : Math.max(0, saldoTotal - Math.max(capital, montoTotal)),
+      descuentoCapital: sinQuita ? 0 : Math.max(0, capital - montoTotal),
       totalObjetivo, valorCuota, montoTotal, cobroInicial: valorCuota,
       recuperacionSobreTotal: montoTotal / saldoTotal * 100,
       prioridad: prioridad.prioridad, motivoPrioridad: prioridad.motivoPrioridad
@@ -203,6 +207,10 @@ window.PropuestaCore = (function () {
       }
     }
 
+    // El orden se juzga por `totalObjetivo`: `montoTotal` suma el redondeo hacia arriba de cada
+    // cuota (6 cuotas $1.200.006 vs 7 cuotas $1.200.003 son el mismo plan de $1.200.001).
+    const objetivo = (x) => (x.totalObjetivo != null ? x.totalObjetivo : x.montoTotal);
+
     // Un rechazo es definitivo, un empate es solo un aviso: hay que recorrer TODAS
     // las opciones antes de devolver el empate, o el orden en que se cargó el
     // carrito decidiría si una violación se detecta o queda tapada.
@@ -211,11 +219,11 @@ window.PropuestaCore = (function () {
     for (let i = 0; i < mismaModalidad.length; i++) {
       const o = mismaModalidad[i];
 
-      if (candidata.cuotas > o.cuotas && candidata.montoTotal < o.montoTotal) {
+      if (candidata.cuotas > o.cuotas && objetivo(candidata) < objetivo(o)) {
         return { ok: false, motivo: `Con ${etiquetaPlan(candidata.cuotas)} pagaría menos que con ${etiquetaPlan(o.cuotas)}. El deudor elegiría siempre esta y la otra opción sobra.` };
       }
 
-      if (candidata.cuotas < o.cuotas && candidata.montoTotal > o.montoTotal) {
+      if (candidata.cuotas < o.cuotas && objetivo(candidata) > objetivo(o)) {
         return { ok: false, motivo: `Con ${etiquetaPlan(candidata.cuotas)} pagaría más que con ${etiquetaPlan(o.cuotas)}. El deudor elegiría siempre la otra.` };
       }
 
@@ -232,6 +240,54 @@ window.PropuestaCore = (function () {
     }
 
     return { ok: true };
+  }
+
+  const nombreOpcion = (o) =>
+    o.modalidad === "cuotas_sin_quita" ? `${o.cuotas} cuotas sin quita`
+      : o.modalidad === "quita_en_cuotas" ? `Quita del ${o.quita}% en ${o.cuotas} cuotas`
+        : o.esPagoTotal ? "Cancelación total sin quita" : `Cancelación con quita del ${o.quita}%`;
+
+  /**
+   * Vuelve a pasar cada opción del carrito por las políticas con los datos de AHORA, porque el
+   * carrito conserva fotos viejas: con 200 días de mora se agregó una quita del 50%, después la
+   * mora se corrigió a 29 y el mensaje seguía ofreciéndola. Las fotos de la deuda que está en
+   * pantalla (`actual.tipo`) se comparan con la ficha; todas se validan con sus propias reglas.
+   * @param {object[]} items fotos del carrito  @param {object} actual leerDeuda()  @param {Date} hoy
+   * @returns {{vigentes: object[], rechazadas: {opcion: object, motivo: string}[]}}
+   */
+  function revalidarCarrito(items, actual, hoy) {
+    const vigentes = [];
+    const rechazadas = [];
+    const desde = isoDeFecha(hoy);
+    items.forEach(function (o) {
+      let motivo = null;
+      const saldo = o.saldoTotal != null ? o.saldoTotal : o.totalConInteres;
+      if (actual && o.deuda === actual.tipo) {
+        if (o.totalConInteres !== actual.totalConInteres) motivo = "cambió el saldo total en pantalla";
+        else if (o.capital !== actual.capital) motivo = "cambió el saldo capital en pantalla";
+        else if (o.diasMora !== actual.diasMora) motivo = `los días de mora en pantalla son ${actual.diasMora} y la opción se armó con ${o.diasMora}`;
+        else if (o.fechaInicioMoraISO !== actual.fechaInicioMoraISO) motivo = "cambió la fecha de inicio de mora en pantalla";
+      }
+      if (!motivo && o.fechaVencISO && o.fechaVencISO < desde) motivo = `el vencimiento ${fechaArgentinaDesdeISO(o.fechaVencISO)} ya pasó`;
+      if (!motivo && !(o.diasMora >= 0)) motivo = "no tiene días de mora cargados";
+      if (!motivo && o.modalidad === "pago_unico" && !o.esPagoTotal) {
+        const tope = topeQuitaPorMora(o.diasMora);
+        if (tope === null) motivo = "con esta mora no hay quita autorizada (desde 30 días)";
+        else if (o.quita > tope) motivo = `con ${o.diasMora} días de mora la quita máxima es ${tope}%`;
+      }
+      if (!motivo && o.modalidad === "quita_en_cuotas" && o.diasMora < 180) motivo = "la quita en cuotas es desde 180 días de mora";
+      if (!motivo && o.modalidad === "cuotas_sin_quita") {
+        if (o.diasMora < 90) motivo = "el Acuerdo de Pago es desde 90 días de mora";
+        else if (o.cuotas > maxCuotasPorSaldo(saldo)) motivo = `con este saldo el máximo es ${maxCuotasPorSaldo(saldo)} cuotas`;
+      }
+      if (!motivo) {
+        const v = validarAgregado(vigentes, o);
+        if (!v.ok) motivo = v.motivo;
+      }
+      if (motivo) rechazadas.push({ opcion: o, motivo: nombreOpcion(o) + ": " + motivo });
+      else vigentes.push(o);
+    });
+    return { vigentes, rechazadas };
   }
 
   function formatearProductos(p) {
@@ -252,7 +308,16 @@ window.PropuestaCore = (function () {
   /** Así la escribe la operación en los mensajes; el PDF sigue en mayúsculas. */
   const RAZON_SOCIAL_MENSAJE = "Ualá Bank S.A.U.";
 
-  /** Espejo de obtenerDatosCuenta en script.js:232. Tres cuentas distintas. */
+  /**
+   * Única regla de "con quita": la opción cobra menos que el saldo. Se decide por el monto y no
+   * por el porcentaje redondeado: una quita de $1.000 sobre $1.001.000 da 0% y igual es quita.
+   */
+  function conQuitaEfectiva(o) {
+    const saldo = o.saldoTotal != null ? o.saldoTotal : o.totalConInteres;
+    return Number.isFinite(o.montoTotal) && Number.isFinite(saldo) ? o.montoTotal < saldo : o.quitaSobreTotal > 0;
+  }
+
+  /** Única fuente de las cuentas de cobro (script.js e index.html la usan). Tres cuentas distintas. */
   function datosCuenta(deuda, conQuita) {
     if (deuda === "tarjeta" && !conQuita) {
       return { cbu: "3840100200000000619567", alias: null, razonSocial: RAZON_SOCIAL, cuit: CUIT, banco: "UALÁ BANK S.A.U." };
@@ -327,6 +392,39 @@ window.PropuestaCore = (function () {
     if (typeof iso !== "string" || !ISO_FECHA.test(iso)) return "";
     const partes = iso.split("-");
     return partes[2] + "/" + partes[1] + "/" + partes[0];
+  }
+
+  /** YYYY-MM-DD de una Date en hora LOCAL (`toISOString` pasa a UTC y de tarde adelanta el día). */
+  function isoDeFecha(d) {
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  /**
+   * Vencimiento de una oferta. Vacío es válido (se usa el default de 48 hs). No puede ser una
+   * fecha inexistente, ya pasada ni a más de un año: "02/01/2026" en diciembre de 2026 es el año
+   * equivocado y el deudor recibiría una oferta vencida.
+   * @param {string} iso YYYY-MM-DD   @param {Date} hoy
+   */
+  function validarFechaVenc(iso, hoy) {
+    if (!iso) return { ok: true };
+    const d = ISO_FECHA.test(iso) ? new Date(iso + "T12:00:00") : null;
+    if (!d || isoDeFecha(d) !== iso) return { ok: false, motivo: "Ingresá una fecha de vencimiento válida." };
+    const tope = new Date(hoy.getFullYear() + 1, hoy.getMonth(), hoy.getDate());
+    if (iso < isoDeFecha(hoy)) {
+      return { ok: false, motivo: `El vencimiento ${fechaArgentinaDesdeISO(iso)} ya pasó: revisá el año.` };
+    }
+    if (iso > isoDeFecha(tope)) {
+      return { ok: false, motivo: `El vencimiento ${fechaArgentinaDesdeISO(iso)} está a más de un año: revisá el año.` };
+    }
+    return { ok: true };
+  }
+
+  /**
+   * Cómo se dice el día de las cuotas siguientes, igual en el PDF y en el WhatsApp. Los días
+   * 29 a 31 no existen en todos los meses: se aclara qué pasa en esos.
+   */
+  function textoDiaVenc(dia) {
+    return Number(dia) > 28 ? `el día ${dia} de cada mes (o el último del mes)` : `el día ${dia} de cada mes`;
   }
 
   const conFechaISO = (opciones) => opciones.filter(
@@ -423,9 +521,9 @@ window.PropuestaCore = (function () {
     const fecha = fechaVencCorta(opciones);
     const unica = opciones.length === 1 ? opciones[0] : null;
     const hayQuita = opciones.some(tieneQuita);
-    // El criterio de la cuenta es `quitaSobreTotal`, NO `quita`: la quita solo de intereses
+    // El criterio de la cuenta es `conQuitaEfectiva`, NO `quita`: la quita solo de intereses
     // guarda `quita` en 0 y aun así va a la cuenta CON quita, igual que en el PDF.
-    const cuentaDe = (b) => lineaCuenta(b.deuda, b.opciones.some((o) => o.quitaSobreTotal > 0));
+    const cuentaDe = (b) => lineaCuenta(b.deuda, b.opciones.some(conQuitaEfectiva));
     const mora = (b) => fechaArgentinaDesdeISO(b.opciones[0].fechaInicioMoraISO);
     const saldo = (b) => importe(b.opciones[0].totalConInteres);
 
@@ -485,5 +583,5 @@ window.PropuestaCore = (function () {
   // `fechaVencMasTemprana` se exporta por el mismo motivo: el PDF del carrito la usa para
   // comunicar el MISMO vencimiento que el WhatsApp. Si se saca del export, el acuerdo
   // firmado vuelve a la fecha de su propia foto y las dos piezas se contradicen.
-  return { parseMonto, pesosArriba, topeQuitaPorMora, maxCuotasPorSaldo, opcionesCuotas, opcionesQuita, ordenarComercial, mejorPorModalidad, prioridadPara, validarAgregado, MAX_POR_DEUDA, QUITA_EN_CUOTAS, CUOTA_MINIMA, formatearProductos, datosCuenta, textoCuenta, presentacion, fechaVencMasTemprana, armarMensaje, importe, PREGUNTA_MOTIVO, PREGUNTA_SEGUIMIENTO };
+  return { parseMonto, pesosArriba, topeQuitaPorMora, maxCuotasPorSaldo, opcionesCuotas, opcionesQuita, ordenarComercial, mejorPorModalidad, prioridadPara, validarAgregado, MAX_POR_DEUDA, QUITA_EN_CUOTAS, CUOTA_MINIMA, formatearProductos, datosCuenta, textoCuenta, conQuitaEfectiva, validarFechaVenc, textoDiaVenc, isoDeFecha, revalidarCarrito, presentacion, fechaVencMasTemprana, armarMensaje, importe, PREGUNTA_MOTIVO, PREGUNTA_SEGUIMIENTO };
 })();

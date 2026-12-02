@@ -115,12 +115,12 @@ window.Refinanciacion = (function () {
    */
   function prepararFechas() {
     const hoy = new Date();
-    const min = C.aISO(C.fechaMinima(hoy));
     const def = C.aISO(C.fechaDefault(hoy));
-    ["refiPropFecha", "refiConfFecha"].forEach(function (id) {
-      const el = $(id);
+    // La propuesta exige los 7 días hábiles de aprobación; la confirmación, que ya está aprobada, solo no pasada.
+    [["refiPropFecha", C.aISO(C.fechaMinima(hoy))], ["refiConfFecha", C.aISO(hoy)]].forEach(function (par) {
+      const el = $(par[0]);
       if (!el) return;
-      el.min = min;
+      el.min = par[1];
       if (!el.value) el.value = def;
     });
   }

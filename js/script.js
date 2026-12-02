@@ -42,6 +42,13 @@ function navegarAModalidad(modalidad) {
 window.onload = () => {
     activarSeccion('inicio');
     renderResumenes();
+    renderCaja();
+    // El calendario no deja elegir un vencimiento anterior a hoy (año equivocado).
+    const hoyISO = PropuestaCore.isoDeFecha(new Date());
+    ["fechaVencInput", "fechaVencInputQuita", "fechaVencManualInput", "fechaVencFDPInput"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.min = hoyISO;
+    });
 };
 
 /** 2. FORMATEO Y ALERTAS DE INPUT **/
@@ -143,6 +150,8 @@ function calcularCuotas() {
 
 /** Calcula las tres modalidades sobre una única foto de los datos compartidos. */
 function recalcularNegociacion() {
+    const venc = PropuestaCore.validarFechaVenc((document.getElementById("fechaVencInputQuita") || {}).value, new Date());
+    if (!venc.ok) { invalidarNegociacion(venc.motivo); return; }
     invalidarNegociacion();
     const datos = Propuestas.leerDeuda();
     // Cada cálculo deja el caso en "Casos recientes" para volver a cargarlo sin Emerix.
@@ -462,43 +471,9 @@ function bloqueCliente(doc, nombre, dni, y, productos) {
     return y + alto + 7;   // sin productos da y+33, igual que antes
 }
 
-/** Devuelve los datos bancarios correctos según el tipo de producto y si hay quita.
- *  - Préstamo (con o sin quita)        → UALABANK.PMO (UALÁ BANK S.A.U. / WILOBANK SAU)
- *  - Tarjeta + CON quita                → ACUERDO.UALABANK.TDC (UALÁ BANK S.A.U.)
- *  - Tarjeta + SIN quita (pago total)   → CBU sin alias (UALÁ BANK S.A.U.)
- *
- *  El comentario decía "ALAU TECNOLOGÍA S.A.U." para la tarjeta con quita mientras el código
- *  devuelve UALÁ BANK. En una función de datos bancarios esa discrepancia es una trampa:
- *  manda el código, y el comentario ahora dice lo mismo.
- */
+/** Datos bancarios según el tipo de producto y si hay quita: la única fuente es PropuestaCore.datosCuenta. */
 function obtenerDatosCuenta(tipo, conQuita) {
-    if (tipo === "tarjeta" && !conQuita) {
-        return {
-            razonSocial: "UALÁ BANK S.A.U.",
-            cuit: "30-71565463-2",
-            cbu: "3840100200000000619567",
-            alias: null,
-            banco: "UALÁ BANK S.A.U."
-        };
-    }
-    if (tipo === "tarjeta") {
-        return {
-            // Con tilde, igual que la rama de préstamo de acá abajo y que RAZON_SOCIAL en
-            // propuesta-core.js: es la forma que ya circula en producción.
-            razonSocial: "UALÁ BANK S.A.U.",
-            cuit: "30-71565463-2",
-            cbu: "3840200500000049624900",
-            alias: "ACUERDO.UALABANK.TDC",
-            banco: "UALÁ BANK S.A.U."
-        };
-    }
-    return {
-        razonSocial: "UALÁ BANK S.A.U.",
-        cuit: "30-71565463-2",
-        cbu: "3840200500000045539941",
-        alias: "UALABANK.PMO",
-        banco: "WILOBANK SAU"
-    };
+    return PropuestaCore.datosCuenta(tipo, conQuita);
 }
 
 function bloquePago(doc, y, tipo, conQuita) {
@@ -741,7 +716,7 @@ function generarPDFQuita(montoFinal, porcReal, tipoParam, datos, opcion) {
 
     // El pago total de tarjeta conserva su CBU normal; cualquier beneficio usa
     // la cuenta específica de TDC con quita. En préstamos ambas ramas coinciden.
-    const conQuita = opcion ? opcion.quitaSobreTotal > 0 : true;
+    const conQuita = opcion ? PropuestaCore.conQuitaEfectiva(opcion) : true;
     y = bloquePago(doc, y, tipo, conQuita);
 
     y = bloqueTerminos(doc, CLAUSULAS_CANCELACION, y);
@@ -1038,8 +1013,27 @@ function cambiarTipoProducto() {
 }
 
 /** 5. DATOS DE PAGO **/
+/** Líneas [etiqueta, valor] de la cuenta elegida en "Información de Pago", salidas de PropuestaCore.datosCuenta. */
+function lineasCaja() {
+    const tipo = document.getElementById("cajaTipo").value;
+    const conQuita = tipo === "tarjeta" && document.getElementById("cajaQuita").value === "con";
+    const d = PropuestaCore.datosCuenta(tipo, conQuita);
+    const lineas = [["Razón Social", d.razonSocial], ["CUIT", d.cuit], ["CBU", d.cbu]];
+    if (d.alias) lineas.push(["Alias", d.alias]);
+    lineas.push(["Banco", d.banco]);
+    return lineas;
+}
+
+function renderCaja() {
+    const cont = document.getElementById("datosTransferenciaCompleto");
+    if (!cont) return;
+    // Con préstamo la cuenta es la misma con o sin quita: el selector solo aplica a tarjeta.
+    document.getElementById("cajaQuitaGrupo").hidden = document.getElementById("cajaTipo").value !== "tarjeta";
+    cont.innerHTML = lineasCaja().map(([k, v]) => `<p><strong>${k}:</strong> ${v}</p>`).join("");
+}
+
 function copiarTodoPago() {
-    const info = `RAZÓN SOCIAL: UALÁ BANK S.A.U.\nCUIT: 30-71565463-2\nCBU: 3840200500000045539941\nALIAS: UALABANK.PMO\nBANCO: WILOBANK SAU`;
+    const info = lineasCaja().map(([k, v]) => `${k.toUpperCase()}: ${v}`).join("\n");
     navigator.clipboard.writeText(info).then(() => {
         alert("¡Todos los datos de pago copiados!");
     });
@@ -1175,7 +1169,7 @@ function generarPDFCuotas(opcionOcuotas, contextoOValor, datosLegado) {
         ["Cantidad de cuotas:", `${numCuotas} cuotas`],
         ["Valor de cuota:", `$${valorCuota.toLocaleString("es-AR")}`],
         ["Vencimiento de cuota:", fechaVenc],
-        ["Cuotas siguientes:", `Todos los días ${diaVenc} de cada mes`]
+        ["Cuotas siguientes:", PropuestaCore.textoDiaVenc(diaVenc).replace(/^e/, "E")]
     );
 
     items.forEach(([label, val], i) => {
@@ -1315,7 +1309,8 @@ function generarPDFPuroManual() {
     const saldoTotal = limpiarPlata(saldoTotalStr);
     const capital = limpiarPlata(capitalStr);
     const montoIngresado = limpiarPlata(pagoStr);
-    const mora = parseInt(moraStr.replace(/[^0-9]/g, "")); 
+    // Solo dígitos: "-200" o "20a" no son una mora válida (antes se leía como 200).
+    const mora = /^\d+$/.test(moraStr.trim()) ? parseInt(moraStr, 10) : NaN;
     
     if (isNaN(saldoTotal) || isNaN(capital) || isNaN(montoIngresado) || isNaN(mora)) {
         alert("⚠️ Verificá que los montos y la mora sean números válidos (no uses letras).");
@@ -1328,8 +1323,13 @@ function generarPDFPuroManual() {
         return;
     }
 
-    generarPDFCancelacionManual({ nombre, dni, tipo, opcion: autorizacion.opcion,
-        fechaVencStr: document.getElementById("fechaVencManualInput")?.value || "" });
+    const fechaVencStr = document.getElementById("fechaVencManualInput")?.value || "";
+    const venc = PropuestaCore.validarFechaVenc(fechaVencStr, new Date());
+    if (!venc.ok) {
+        alert("⚠️ " + venc.motivo);
+        return;
+    }
+    generarPDFCancelacionManual({ nombre, dni, tipo, opcion: autorizacion.opcion, fechaVencStr });
 }
 
 // En FDP manda el monto que aprobó el banco: el descuento y los intereses condonados salen de él.
@@ -1354,11 +1354,7 @@ function opcionFueraDePauta({ saldoTotal, capital }, montoAprobado) {
 }
 
 function actualizarResumenFDP() {
-    const monto = (id) => {
-        const valor = document.getElementById(id).value.trim();
-        if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(valor)) return NaN;
-        return PropuestaCore.parseMonto(valor);
-    };
+    const monto = (id) => PropuestaCore.parseMonto(document.getElementById(id).value);
     const resultado = opcionFueraDePauta({ saldoTotal: monto("saldoFDPInput"), capital: monto("capitalFDPInput") },
         monto("montoFDPInput"));
     const importe = (valor) => `$${valor.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1383,9 +1379,9 @@ function generarPDFFDP() {
         return;
     }
     const fechaVencStr = document.getElementById("fechaVencFDPInput").value;
-    if (fechaVencStr && (!/^\d{4}-\d{2}-\d{2}$/.test(fechaVencStr) ||
-        isoFechaLocal(new Date(fechaVencStr + "T12:00:00")) !== fechaVencStr)) {
-        alert("Ingresá una fecha de vencimiento válida.");
+    const venc = PropuestaCore.validarFechaVenc(fechaVencStr, new Date());
+    if (!venc.ok) {
+        alert(venc.motivo);
         return;
     }
     generarPDFCancelacionManual({ nombre, dni, tipo, opcion: resultado.opcion, fechaVencStr, fueraDePauta: true });
@@ -1483,7 +1479,7 @@ function generarPDFCancelacionManual({ nombre, dni, tipo, opcion, fechaVencStr, 
     // ¿Hay quita?
     // - Monto a cancelar IGUAL al Saldo Total Actual (con intereses) → SIN quita (pago completo).
     // - Monto a cancelar MENOR que el Saldo Total Actual → CON quita (hubo descuento).
-    const conQuita = opcion.montoTotal < opcion.saldoTotal;
+    const conQuita = PropuestaCore.conQuitaEfectiva(opcion);
 
     // Llamada a los bloques comunes con tipo de producto + flag de quita
     y = bloquePago(doc, y, tipo, conQuita); 

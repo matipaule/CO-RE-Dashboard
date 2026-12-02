@@ -80,12 +80,21 @@ window.RefinanciacionCore = (function () {
     if (!datos.fecha) {
       errores.push("Falta la fecha límite de pago del anticipo.");
     } else {
-      const minima = fechaMinima(datos.hoy || new Date());
-      if (parsearISO(datos.fecha) < minima) {
-        errores.push(
-          "La fecha no puede ser anterior al " + formatearFecha(minima) + ": Ualá tarda " +
-          HABILES_APROBACION + " días hábiles como mínimo en aprobar el plan."
-        );
+      const hoy = datos.hoy || new Date();
+      if (modo === "confirmacion") {
+        // El plan ya está aprobado: los 7 días hábiles solo se exigen en la propuesta.
+        const hoyDia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+        if (parsearISO(datos.fecha) < hoyDia) {
+          errores.push("La fecha límite del anticipo no puede ser anterior a hoy (" + formatearFecha(hoyDia) + ").");
+        }
+      } else {
+        const minima = fechaMinima(hoy);
+        if (parsearISO(datos.fecha) < minima) {
+          errores.push(
+            "La fecha no puede ser anterior al " + formatearFecha(minima) + ": Ualá tarda " +
+            HABILES_APROBACION + " días hábiles como mínimo en aprobar el plan."
+          );
+        }
       }
     }
 
@@ -154,7 +163,7 @@ window.RefinanciacionCore = (function () {
     return [
       `${nombre ? "Hola, " + nombre + "." : "Hola."} Estos son los términos de tu refinanciación:`,
       `Monto total: ${importe(datos.montoTotal)}${incluye(datos)}.`,
-      `${datos.cuotas} cuotas de ${pago(datos.valorCuota)} · Tasa anual del ${TASA_ANUAL}% · Vencen el día ${datos.diaVenc} de cada mes.`,
+      `${datos.cuotas} cuotas de ${pago(datos.valorCuota)} · Tasa anual del ${TASA_ANUAL}% · Vencen ${window.PropuestaCore.textoDiaVenc(datos.diaVenc)}.`,
       `Anticipo: ${pago(datos.anticipo)}, a pagar hasta el ${formatearFecha(parsearISO(datos.fecha))}.`,
       "",
       "IMPORTANTE: No pagues el anticipo hasta que te confirmemos. Sin ese pago en fecha, NO se activa la refinanciación.",

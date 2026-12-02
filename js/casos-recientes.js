@@ -24,9 +24,10 @@ window.CasosRecientes = (function () {
       }
     }
 
+    /** Toda escritura depura: nada de más de 48 h (datos del deudor) queda en el storage. */
     function escribir(lista) {
       try {
-        storage.setItem(CLAVE, JSON.stringify(lista));
+        storage.setItem(CLAVE, JSON.stringify(depurar(lista)));
         return true;
       } catch (e) {
         return false;
@@ -48,6 +49,9 @@ window.CasosRecientes = (function () {
       if (vigentes.length !== original.length) escribir(vigentes);
       return vigentes;
     }
+
+    // Al crear (carga de la página) se purga ya: no hace falta que alguien abra la lista.
+    listar();
 
     function guardar(caso) {
       const dni = soloDigitos(caso && caso.dni);

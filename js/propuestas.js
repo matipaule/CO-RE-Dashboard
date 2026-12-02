@@ -138,6 +138,23 @@ window.Propuestas = (function () {
   /** Foto sin NINGÚN dato del titular: no se puede saber de quién es. Con uno solo alcanza. */
   const sinTitular = (o) => !o.nombre && !o.dni;
 
+  /**
+   * Las fotos del carrito no se actualizan solas: antes de que algo salga a la calle se vuelven a
+   * pasar por las políticas con los datos de AHORA (mora, saldo, vencimiento).
+   * @returns {{opcion: object, motivo: string}[]} las que ya no valen, con el motivo
+   */
+  function opcionesInvalidas(items, d) {
+    return window.PropuestaCore.revalidarCarrito(items, d, new Date()).rechazadas;
+  }
+
+  function avisarOpcionesInvalidas(rechazadas) {
+    alert(
+      "⚠️ " + (rechazadas.length === 1 ? "Esta opción del carrito ya no es válida" : "Estas opciones del carrito ya no son válidas") +
+      " con los datos actuales:\n\n" + rechazadas.map((r) => "• " + r.motivo).join("\n") +
+      "\n\nQuitalas del carrito (✕) o recalculá y volvé a cargarlas."
+    );
+  }
+
   function avisarOtroTitular(otro, d) {
     alert(
       "⚠️ El carrito tiene opciones cargadas para otro titular: " +
@@ -258,6 +275,8 @@ window.Propuestas = (function () {
      * actúa sobre dos plazos y el que vale legalmente es el papel.
      */
     const items = listar();
+    const invalidas = opcionesInvalidas(items, d).filter((r) => r.opcion === o);
+    if (invalidas.length) { avisarOpcionesInvalidas(invalidas); return; }
     const fechaVenc = window.PropuestaCore.fechaVencMasTemprana(items);
     // El día suelto que necesita "Cuotas siguientes" sale del ISO de ESA MISMA opción —la que
     // aporta la fecha—, no del de esta foto: si no, la fecha y el día del mes del documento
@@ -408,8 +427,10 @@ window.Propuestas = (function () {
       alert("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
       return;
     }
+    const invalidas = opcionesInvalidas(fotosActualizadas, d);
+    if (invalidas.length) { avisarOpcionesInvalidas(invalidas); return; }
 
-    const texto = window.PropuestaCore.armarMensaje(
+    const texto =window.PropuestaCore.armarMensaje(
       fotosActualizadas,
       { nombre: fotosActualizadas[0].nombre, dni: fotosActualizadas[0].dni },
       { huboGestionPrevia: huboGestionPrevia(), operador: nombreOperador() }
