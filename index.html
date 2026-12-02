@@ -508,9 +508,9 @@
                     <li><strong>30-90 días:</strong> 100% Int.</li>
                     <li><strong>90-120 días:</strong> 100% Int. + 20% Cap.</li>
                     <li><strong>120-150 días:</strong> 100% Int. + 30% Cap.</li>
-                    <li><strong>150-180 días:</strong> 100% Int. + 40% Cap.</li>
-                    <li><strong>+180 días:</strong> 100% Int. + 50% Cap. en un pago <em>(tope máximo)</em></li>
-                    <li><strong>Quita en cuotas (+180 días):</strong> únicamente 100% Int. + 40% Cap. en 3 cuotas. La quita se aplica al pagar la última cuota: avisale al titular.</li>
+                    <li><strong>150-179 días:</strong> 100% Int. + 40% Cap.</li>
+                    <li><strong>180 días o más:</strong> 100% Int. + 70% Cap. en un pago <em>(tope máximo)</em></li>
+                    <li><strong>Quita en cuotas (180 días o más):</strong> únicamente 100% Int. + 40% Cap. en 3 cuotas. La quita se aplica al pagar la última cuota: avisale al titular.</li>
                 </ul>
                 <h3>📌 Datos importantes</h3>
                 <ul class="lista-politicas">
@@ -663,7 +663,7 @@
                         <li><strong>Carrito de propuestas:</strong> aparece abajo cuando sumás opciones. Admite hasta 3 opciones por deuda y no deja armar menús incoherentes: con más cuotas el cliente siempre paga más. Marcá <em>Primer contacto</em> o <em>Ya hubo gestión previa</em> antes de armar el mensaje.</li>
                         <li><strong>Casos recientes:</strong> arriba de Quitas y Cuotas. Guarda los datos de cada cliente que calculaste en las últimas 48 horas, agrupados por día y con la hora del cálculo. Buscá por nombre o DNI (con o sin puntos, sin importar tildes). Cada caso muestra también el <em>último envío</em>: el resumen de lo último que copiaste para ese cliente (no cuenta el PDF). <em>Cargar</em> rellena las dos solapas y recalcula; <em>Borrar</em> saca un caso y <em>Borrar todos</em> vacía la lista (pide un segundo clic).</li>
                         <li><strong>PDF Manual:</strong> acuerdo de cancelación en un pago por un monto a medida. Valida que el monto esté dentro de la quita autorizada para la mora antes de generar el documento.</li>
-                        <li><strong>PDF FDP (fuera de pauta):</strong> para descuentos excepcionales ya autorizados. Cargá el deudor, producto, saldo total, capital, porcentaje de descuento sobre capital y vencimiento. Condona todos los intereses, calcula el pago final y genera el PDF sin aplicar el tope por mora.</li>
+                        <li><strong>PDF FDP (fuera de pauta):</strong> para descuentos excepcionales ya autorizados. Cargá el deudor, producto, saldo total, capital, monto aprobado por el banco y vencimiento. Se cobra ese monto (sube al peso entero); el descuento y los intereses condonados se calculan solos, sin aplicar el tope por mora.</li>
                         <li><strong>Refinanciación:</strong> dos pasos. <em>Propuesta</em> (saldo, productos, cuotas, anticipo y fecha límite) y <em>Confirmación</em> (términos que el cliente acepta escribiendo "Acepto"). La fecha límite tiene que dejar al menos 7 días hábiles para la aprobación de Ualá.</li>
                         <li><strong>Datos de pago:</strong> CBU, alias y CUIT para copiar.</li>
                         <li><strong>Políticas</strong> y <strong>FAQ:</strong> resumen rápido de topes y respuestas para el cliente.</li>
@@ -677,8 +677,8 @@
                         <li><strong>30 a 90 días:</strong> hasta 100% de los intereses (compensatorios y punitorios).</li>
                         <li><strong>90 a 120 días:</strong> 100% de intereses y 20% del capital.</li>
                         <li><strong>120 a 150 días:</strong> 100% de intereses y 30% del capital.</li>
-                        <li><strong>150 a 180 días:</strong> 100% de intereses y 40% del capital.</li>
-                        <li><strong>Más de 180 días:</strong> 100% de intereses y 50% del capital en un solo pago, o 100% de intereses y 40% del capital en 3 cuotas.</li>
+                        <li><strong>150 a 179 días:</strong> 100% de intereses y 40% del capital.</li>
+                        <li><strong>180 días o más:</strong> 100% de intereses y 70% del capital en un solo pago, o 100% de intereses y 40% del capital en 3 cuotas.</li>
                     </ul>
                     <p><strong>Quita en cuotas:</strong> las 3 cuotas ya vienen con el descuento, pero la quita se aplica al acreditarse la última. Si el plan no se completa, se pierde el beneficio. Avisáselo siempre al titular.</p>
                     <p><strong>Acuerdos de pago (sin quita), según la deuda total</strong></p>
@@ -731,7 +731,7 @@
                         <li><strong>"Completá la fecha de inicio de mora":</strong> falta la fecha de Emerix. Cargala y volvé a calcular.</li>
                         <li><strong>"Recalculá las opciones con los datos actuales":</strong> cambiaste un dato después de calcular. Tocá Calcular otra vez.</li>
                         <li><strong>No aparecen cuotas o aparecen pocas:</strong> el Acuerdo de Pago empieza a los 90 días de mora, no aplica a tarjeta y no muestra planes con cuotas menores a $50.000.</li>
-                        <li><strong>No aparece la quita en cuotas:</strong> requiere más de 180 días de mora, no aplica a tarjeta y cada una de las 3 cuotas tiene que ser de al menos $50.000.</li>
+                        <li><strong>No aparece la quita en cuotas:</strong> requiere 180 días de mora o más, no aplica a tarjeta y cada una de las 3 cuotas tiene que ser de al menos $50.000.</li>
                         <li><strong>El PDF manual no se genera:</strong> el monto está fuera del rango autorizado para esa mora. El mensaje de error indica el rango.</li>
                         <li><strong>La refinanciación no deja copiar:</strong> revisá los errores en rojo. La fecha tiene que dejar 7 días hábiles y hay que cargar saldo y al menos un producto.</li>
                         <li><strong>Un caso no aparece en Casos recientes:</strong> se guardan al calcular y solo si tienen DNI.</li>

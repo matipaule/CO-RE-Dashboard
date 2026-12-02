@@ -7,7 +7,7 @@ window.PropuestaCore = (function () {
 
   /** Tope de quita sobre capital según días de mora, según onboarding. */
   const TRAMOS_MORA = [
-    { dias: 180, tope: 50 },
+    { dias: 180, tope: 70 },
     { dias: 150, tope: 40 },
     { dias: 120, tope: 30 },
     { dias: 90, tope: 20 },

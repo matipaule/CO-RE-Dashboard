@@ -53,6 +53,16 @@
         assertEq(o.valorCuota, Math.ceil(o.totalObjetivo / o.cuotas), "valorCuota en " + o.id));
     });
 
+    test("tope de quita por mora: 70% desde 180 días", () => {
+      assertEq(C.topeQuitaPorMora(29), null);
+      assertEq(C.topeQuitaPorMora(179), 40);
+      assertEq(C.topeQuitaPorMora(180), 70);
+      assertEq(C.topeQuitaPorMora(400), 70);
+      const datos = { saldoTotal: 1500000, capital: 1000000, diasMora: 180, tipo: "prestamo" };
+      const minimo = Math.min(...C.opcionesQuita(datos).pagoUnico.opciones.map((o) => o.montoTotal));
+      assertEq(minimo, 300000, "con 70% el pago mínimo es el 30% del capital");
+    });
+
     test("refinanciación: cuota y anticipo con centavos suben al peso entero", () => {
       const m = window.RefinanciacionCore.armarPropuesta({
         nombre: "Ana", prestamos: 1, cuotificaciones: 0, montoTotal: 100000.5, cuotas: 12,
