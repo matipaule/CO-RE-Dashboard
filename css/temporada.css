@@ -1,0 +1,117 @@
+/*
+ * Tema de fiestas. Todo cuelga de <html data-temporada="navidad">, que pone js/temporada.js
+ * (del 1/12 al 6/1, o a mano con el botón del encabezado). Sin ese atributo, este archivo
+ * no cambia nada. Es decoración: no tapa campos ni botones y no toca la lógica.
+ */
+
+:root[data-temporada="navidad"] {
+    --navidad-rojo: #e5484d;
+    --navidad-verde: #2f9e5b;
+    --navidad-oro: #f2c14e;
+    --navidad-nieve: #eef4fb;
+}
+
+/* Botón del encabezado: solo se ve en temporada (o si se forzó). */
+.btn-fiestas { display: none; }
+:root[data-temporada-disponible="si"] .btn-fiestas {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    margin-right: 14px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-dim);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+.btn-fiestas:hover { color: var(--text-main); border-color: var(--text-dim); }
+.btn-fiestas:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.btn-fiestas svg { width: 14px; height: 14px; }
+:root[data-temporada="navidad"] .btn-fiestas { color: var(--navidad-nieve); border-color: var(--navidad-verde); }
+
+/* Guirnalda colgando del encabezado. */
+:root[data-temporada="navidad"] header { overflow: visible; }
+:root[data-temporada="navidad"] header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -19px;
+    height: 22px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='22' viewBox='0 0 120 22'%3E%3Cpath d='M0 3 Q30 15 60 3 T120 3' fill='none' stroke='%232f6b45' stroke-width='2'/%3E%3Cg%3E%3Crect x='13.6' y='7.2' width='2.8' height='2.4' rx='.6' fill='%23a8b3c2'/%3E%3Cellipse cx='15' cy='13' rx='3' ry='4' fill='%23e5484d'/%3E%3Crect x='43.6' y='7.2' width='2.8' height='2.4' rx='.6' fill='%23a8b3c2'/%3E%3Cellipse cx='45' cy='13' rx='3' ry='4' fill='%23f2c14e'/%3E%3Crect x='73.6' y='7.2' width='2.8' height='2.4' rx='.6' fill='%23a8b3c2'/%3E%3Cellipse cx='75' cy='13' rx='3' ry='4' fill='%233fb871'/%3E%3Crect x='103.6' y='7.2' width='2.8' height='2.4' rx='.6' fill='%23a8b3c2'/%3E%3Cellipse cx='105' cy='13' rx='3' ry='4' fill='%2360a5fa'/%3E%3C/g%3E%3C/svg%3E") repeat-x;
+    filter: drop-shadow(0 2px 3px rgba(242, 193, 78, 0.35));
+    animation: guirnalda-brillo 3.2s ease-in-out infinite;
+}
+@keyframes guirnalda-brillo {
+    0%, 100% { filter: drop-shadow(0 2px 3px rgba(242, 193, 78, 0.25)); }
+    50% { filter: drop-shadow(0 2px 6px rgba(242, 193, 78, 0.6)); }
+}
+
+/* Gorrito sobre el logo. */
+:root[data-temporada="navidad"] .logo a { position: relative; display: inline-block; }
+:root[data-temporada="navidad"] .logo a::before {
+    content: "";
+    position: absolute;
+    left: -11px;
+    top: -13px;
+    width: 26px;
+    height: 22px;
+    pointer-events: none;
+    transform: rotate(-18deg);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 22'%3E%3Cpath d='M4 16 C6 8 12 2 20 3 C17 6 17 11 18 16 Z' fill='%23e5484d'/%3E%3Cpath d='M20 3 C17 6 17 11 18 16 L16 16 C15.5 11 16 6 20 3Z' fill='%23b42d33'/%3E%3Crect x='2' y='15' width='19' height='5' rx='2.5' fill='%23eef4fb'/%3E%3Ccircle cx='21' cy='3.5' r='3' fill='%23eef4fb'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+/* Arbolito junto al saludo de Inicio. */
+:root[data-temporada="navidad"] .welcome-header { position: relative; padding-right: 64px; }
+:root[data-temporada="navidad"] .welcome-header::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 10px;
+    width: 52px;
+    height: 64px;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 52 64'%3E%3Cpath d='M26 4 L42 26 H34 L46 42 H36 L50 58 H2 L16 42 H6 L18 26 H10 Z' fill='%232f9e5b'/%3E%3Cpath d='M26 4 L42 26 H34 L46 42 H36 L50 58 H26 Z' fill='%23278550'/%3E%3Crect x='22' y='58' width='8' height='6' rx='1' fill='%238a5a3b'/%3E%3Cpath d='M26 0 L27.8 4.4 L32.4 4.6 L28.8 7.4 L30 12 L26 9.4 L22 12 L23.2 7.4 L19.6 4.6 L24.2 4.4 Z' fill='%23f2c14e'/%3E%3Ccircle cx='20' cy='24' r='2' fill='%23e5484d'/%3E%3Ccircle cx='31' cy='34' r='2' fill='%23f2c14e'/%3E%3Ccircle cx='17' cy='45' r='2' fill='%2360a5fa'/%3E%3Ccircle cx='36' cy='50' r='2' fill='%23e5484d'/%3E%3Ccircle cx='27' cy='19' r='1.6' fill='%23eef4fb'/%3E%3C/svg%3E") no-repeat center bottom / contain;
+}
+
+/* Bosquecito nevado al final de la página. */
+:root[data-temporada="navidad"] main { position: relative; z-index: 1; padding-bottom: 72px; }
+:root[data-temporada="navidad"] main::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 64px;
+    pointer-events: none;
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='64' viewBox='0 0 260 64'%3E%3Cg fill='%23214e36'%3E%3Cpath d='M30 14 L44 36 H38 L48 52 H12 L22 36 H16 Z'/%3E%3Cpath d='M120 4 L138 32 H130 L142 52 H98 L110 32 H102 Z'/%3E%3Cpath d='M205 20 L216 38 H211 L219 52 H191 L199 38 H194 Z'/%3E%3C/g%3E%3Cg fill='%23eef4fb' opacity='.8'%3E%3Cpath d='M30 14 L35 22 L25 22 Z'/%3E%3Cpath d='M120 4 L126 13 L114 13 Z'/%3E%3Cpath d='M205 20 L209 26 L201 26 Z'/%3E%3C/g%3E%3C/svg%3E") repeat-x left bottom 10px,
+        linear-gradient(to top, rgba(238, 244, 251, 0.14), rgba(238, 244, 251, 0) 26px) no-repeat bottom / 100% 26px;
+    opacity: 0.9;
+}
+
+/* Nieve: canvas detrás de las tarjetas (las tarjetas tienen fondo propio, así que no tapa texto). */
+.nieve {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root[data-temporada="navidad"] header::after { animation: none; }
+}
+
+@media (max-width: 600px) {
+    :root[data-temporada="navidad"] .welcome-header { padding-right: 48px; }
+    :root[data-temporada="navidad"] .welcome-header::after { width: 40px; height: 50px; }
+    .btn-fiestas .btn-fiestas-texto { display: none; }
+}
