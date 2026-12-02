@@ -148,8 +148,51 @@ function contextoCuotasDelCalculo(datos) {
     });
 }
 
+/**
+ * Aviso no bloqueante en lugar de alert(): no roba el foco mientras se pega en WhatsApp y
+ * se cierra solo o con el botón. Los errores se anuncian a lectores de pantalla (role=alert).
+ */
+function avisar(mensaje) {
+    let caja = document.getElementById("avisos");
+    if (!caja) {
+        caja = document.createElement("div");
+        caja.id = "avisos";
+        caja.className = "avisos";
+        document.body.appendChild(caja);
+    }
+    const aviso = document.createElement("div");
+    aviso.className = "aviso-flotante";
+    aviso.setAttribute("role", "alert");
+    const texto = document.createElement("p");
+    texto.textContent = String(mensaje).replace(/^[\s❌⚠️✅💬]+/u, "").replace(/^ERROR:\s*/, "");
+    const cerrar = document.createElement("button");
+    cerrar.type = "button";
+    cerrar.className = "aviso-cerrar";
+    cerrar.setAttribute("aria-label", "Cerrar aviso");
+    cerrar.textContent = "×";
+    const quitar = () => aviso.remove();
+    cerrar.addEventListener("click", quitar);
+    aviso.append(texto, cerrar);
+    caja.appendChild(aviso);
+    // Solo se ve el último aviso: uno viejo junto a uno nuevo confunde.
+    while (caja.children.length > 1) caja.firstChild.remove();
+    setTimeout(quitar, 9000);
+}
+
 function calcularCuotas() {
     recalcularNegociacion();
+    mostrarResultados("resultadosCuotas");
+}
+
+/**
+ * Después de calcular, los resultados tienen que verse. En pantallas anchas ya están al
+ * lado del formulario; en las angostas quedan abajo, así que se baja hasta ellos.
+ */
+function mostrarResultados(id) {
+    const destino = document.getElementById(id);
+    if (!destino || window.matchMedia("(min-width: 1180px)").matches) return;
+    const quieto = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    destino.scrollIntoView({ behavior: quieto ? "auto" : "smooth", block: "start" });
 }
 
 /** Calcula las tres modalidades sobre una única foto de los datos compartidos. */
@@ -182,7 +225,7 @@ function recalcularNegociacion() {
     mostrarEstadoOfertas("estadoPagoUnico", quitas.pagoUnico.disponible, quitas.pagoUnico.motivo);
     mostrarEstadoOfertas("estadoQuitaEnCuotas", quitas.quitaEnCuotas.disponible, quitas.quitaEnCuotas.motivo);
     const saldo = document.getElementById("saldoRedondeado");
-    if (saldo && cuotas.opciones.length) saldo.innerHTML = `Saldo total a regularizar: <strong>$${cuotas.opciones[0].saldoTotal.toLocaleString("es-AR")}</strong>`;
+    if (saldo && cuotas.opciones.length) saldo.innerHTML = `<span>Saldo total a regularizar</span> <strong>$${cuotas.opciones[0].saldoTotal.toLocaleString("es-AR")}</strong>`;
     renderCuotas(cuotas.opciones);
     renderAtajosCuotas(cuotas.opciones);
     renderPagoUnico(quitas.pagoUnico.opciones);
@@ -227,7 +270,8 @@ function renderCuotas(opciones) {
         const fila = document.createElement("tr");
         fila.id = `cuota-${opcion.id}`;
         fila.tabIndex = -1;
-        fila.innerHTML = `<td><strong class="prioridad-${opcion.prioridad}">${textoSemaforo(opcion)}</strong><br><small>${opcion.motivoPrioridad}</small></td>` +
+        // El motivo es el mismo en todas las filas y ya está en el resumen comercial: va como title.
+        fila.innerHTML = `<td title="${String(opcion.motivoPrioridad).replace(/"/g, "&quot;")}"><strong class="prioridad-${opcion.prioridad}">${textoSemaforo(opcion)}</strong></td>` +
             `<td>${opcion.cuotas} cuotas</td>` +
             `<td>$${opcion.valorCuota.toLocaleString("es-AR")}</td>` +
             `<td>$${opcion.montoTotal.toLocaleString("es-AR")}</td>`;
@@ -388,7 +432,7 @@ function copiarPlan(opcion, btn) {
     if (!contexto) return;
     const foto = opcionCompleta(opcion, contexto);
     if (!foto.fechaInicioMoraISO) {
-        alert("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
+        avisar("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
         return;
     }
     const txt = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
@@ -653,7 +697,7 @@ function generarPDFQuita(montoFinal, porcReal, tipoParam, datos, opcion) {
     const dni    = datos ? datos.dni    : (document.getElementById("dniInput")?.value || "");
 
     if (!nombre || !dni) {
-        alert("Para generar el PDF completá el Nombre y DNI del titular.");
+        avisar("Para generar el PDF completá el Nombre y DNI del titular.");
         return;
     }
 
@@ -771,7 +815,7 @@ function generarPDFQuitaEnCuotas(opcion, datos) {
     const nombre = datos ? datos.nombre : "";
     const dni = datos ? datos.dni : "";
     if (!nombre || !dni) {
-        alert("Para generar el PDF completá el Nombre y DNI del titular.");
+        avisar("Para generar el PDF completá el Nombre y DNI del titular.");
         return;
     }
 
@@ -842,7 +886,7 @@ function generarPDFOpcion(opcionCompleta) {
     if (opcionCompleta.deuda === "tarjeta") {
         const politica = PropuestaCore.validarAgregado([], opcionCompleta);
         if (!politica.ok) {
-            alert("⚠️ " + politica.motivo);
+            avisar("⚠️ " + politica.motivo);
             return;
         }
     }
@@ -863,13 +907,14 @@ function generarPDFOpcion(opcionCompleta) {
             generarPDFQuitaEnCuotas(opcionCompleta, opcionCompleta);
             return;
         default:
-            alert("La opción ya no está disponible. Recalculá.");
+            avisar("La opción ya no está disponible. Recalculá.");
     }
 }
 
 /** 4. CAMPAÑA DE QUITAS **/
 function generarEscalaQuitas() {
     recalcularNegociacion();
+    mostrarResultados("resultadosQuitas");
 }
 
 function contextoQuitasDelCalculo(datos) {
@@ -1013,7 +1058,7 @@ function copiarChatQuita(id, btn) {
     const { opcion, contexto } = oferta;
     const foto = opcionCompleta(opcion, contexto);
     if (!foto.fechaInicioMoraISO) {
-        alert("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
+        avisar("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
         return;
     }
     const mensaje = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
@@ -1318,7 +1363,7 @@ function generarPDFPuroManual() {
     let moraStr = document.getElementById("moraManualInput")?.value;
     
     if (!saldoTotalStr || !capitalStr || !pagoStr || !moraStr) {
-        alert("⚠️ Por favor completá el Saldo Total, Capital, Días de Mora y el Monto a Cancelar.");
+        avisar("⚠️ Por favor completá el Saldo Total, Capital, Días de Mora y el Monto a Cancelar.");
         return;
     }
 
@@ -1343,20 +1388,20 @@ function generarPDFPuroManual() {
     const mora = /^\d+$/.test(moraStr.trim()) ? parseInt(moraStr, 10) : NaN;
     
     if (isNaN(saldoTotal) || isNaN(capital) || isNaN(montoIngresado) || isNaN(mora)) {
-        alert("⚠️ Verificá que los montos y la mora sean números válidos (no uses letras).");
+        avisar("⚠️ Verificá que los montos y la mora sean números válidos (no uses letras).");
         return;
     }
 
     const autorizacion = opcionManualAutorizada({ saldoTotal, capital, diasMora: mora, tipo }, montoIngresado);
     if (!autorizacion.ok) {
-        alert("❌ ERROR: " + autorizacion.motivo);
+        avisar("❌ ERROR: " + autorizacion.motivo);
         return;
     }
 
     const fechaVencStr = document.getElementById("fechaVencManualInput")?.value || "";
     const venc = PropuestaCore.validarFechaVenc(fechaVencStr, new Date());
     if (!venc.ok) {
-        alert("⚠️ " + venc.motivo);
+        avisar("⚠️ " + venc.motivo);
         return;
     }
     generarPDFCancelacionManual({ nombre, dni, tipo, opcion: autorizacion.opcion, fechaVencStr });
@@ -1400,18 +1445,18 @@ function generarPDFFDP() {
     const dni = document.getElementById("dniFDPInput").value.trim();
     const tipo = document.getElementById("tipoProductoFDP").value;
     if (!nombre || !dni || !["prestamo", "tarjeta"].includes(tipo)) {
-        alert("Completá el nombre, DNI y tipo de producto del deudor.");
+        avisar("Completá el nombre, DNI y tipo de producto del deudor.");
         return;
     }
     const resultado = actualizarResumenFDP();
     if (!resultado.ok) {
-        alert("❌ ERROR: " + resultado.motivo);
+        avisar("❌ ERROR: " + resultado.motivo);
         return;
     }
     const fechaVencStr = document.getElementById("fechaVencFDPInput").value;
     const venc = PropuestaCore.validarFechaVenc(fechaVencStr, new Date());
     if (!venc.ok) {
-        alert(venc.motivo);
+        avisar(venc.motivo);
         return;
     }
     generarPDFCancelacionManual({ nombre, dni, tipo, opcion: resultado.opcion, fechaVencStr, fueraDePauta: true });
