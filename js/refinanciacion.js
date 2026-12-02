@@ -84,18 +84,14 @@ window.Refinanciacion = (function () {
    * quejarse—, así que el `if (!r.ok) return` es el único freno antes del portapapeles.
    * Los avisos sí dejan copiar —son cosas raras pero posibles— y quedan a la vista.
    */
-  function copiar(modo, armar, leer, idCaja, etiqueta) {
+  function copiar(modo, armar, leer, idCaja, btn) {
     const datos = leer();
     const r = C.validar(datos, modo);
     pintar(idCaja, r);
     if (!r.ok) return;
 
     const mensaje = armar(datos);
-    navigator.clipboard.writeText(mensaje).then(function () {
-      alert("💬 " + etiqueta + " copiada al portapapeles.");
-    }).catch(function () {
-      alert("⚠️ No se pudo copiar al portapapeles. Copiá el mensaje a mano:\n\n" + mensaje);
-    });
+    copiarTexto(mensaje, btn);
   }
 
   /**
@@ -164,10 +160,10 @@ window.Refinanciacion = (function () {
     $("subtabConfirmacion").addEventListener("click", () => mostrarSub("confirmacion"));
 
     $("btnCopiarPropuestaRefi").addEventListener("click", function () {
-      copiar("propuesta", C.armarPropuesta, datosPropuesta, "refiPropErrores", "Propuesta");
+      copiar("propuesta", C.armarPropuesta, datosPropuesta, "refiPropErrores", this);
     });
     $("btnCopiarConfirmacionRefi").addEventListener("click", function () {
-      copiar("confirmacion", C.armarConfirmacion, datosConfirmacion, "refiConfErrores", "Confirmación");
+      copiar("confirmacion", C.armarConfirmacion, datosConfirmacion, "refiConfErrores", this);
     });
   }
 

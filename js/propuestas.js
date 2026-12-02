@@ -353,7 +353,7 @@ window.Propuestas = (function () {
    * es el único punto por el que el mensaje sale a la calle, y entre el último ➕ y el botón el
    * operador puede haber cambiado los campos de la ficha.
    */
-  function copiarMensaje() {
+  function copiarMensaje(btn) {
     const items = listar();
     if (items.length === 0) return;
     const d = leerDeuda();
@@ -398,12 +398,8 @@ window.Propuestas = (function () {
       { nombre: fotosActualizadas[0].nombre, dni: fotosActualizadas[0].dni },
       { huboGestionPrevia: huboGestionPrevia(), operador: nombreOperador() }
     );
-    navigator.clipboard.writeText(texto).then(function () {
-      if (window.CasosRecientes) window.CasosRecientes.registrarEnvio(fotosActualizadas);
-      alert("💬 Propuesta copiada (" + items.length +
-        (items.length === 1 ? " opción)" : " opciones)"));
-    }).catch(function () {
-      alert("⚠️ No se pudo copiar al portapapeles. Copiá el mensaje a mano:\n\n" + texto);
+    copiarTexto(texto, btn).then(function (copiado) {
+      if (copiado && window.CasosRecientes) window.CasosRecientes.registrarEnvio(fotosActualizadas);
     });
   }
 

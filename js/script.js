@@ -1,6 +1,7 @@
 /** 1. NAVEGACIÓN Y MENÚ **/
 document.getElementById("menuToggle").addEventListener("click", () => {
-    document.getElementById("menuNav").classList.toggle("active");
+    const abierto = document.getElementById("menuNav").classList.toggle("active");
+    document.getElementById("menuToggle").setAttribute("aria-expanded", String(abierto));
 });
 
 const enlacesMenu = document.querySelectorAll('nav ul li a');
@@ -10,10 +11,13 @@ enlacesMenu.forEach(enlace => {
         const target = enlace.dataset.seccion;
         activarSeccion(target);
         document.getElementById("menuNav").classList.remove("active");
+        document.getElementById("menuToggle").setAttribute("aria-expanded", "false");
     });
 });
 
 function activarSeccion(id) {
+    const copiaManual = document.getElementById("copiaManual");
+    if (copiaManual) copiaManual.hidden = true;
     enlacesMenu.forEach(a => {
         a.classList.remove('active');
         if(a.dataset.seccion === id) a.classList.add('active');
@@ -277,11 +281,13 @@ function seleccionarPlanCuotas(id) {
     const fila = document.getElementById(`cuota-${id}`);
     if (fila) {
         fila.classList.add("esc-td-elegida");
-        fila.focus();
     }
     const selector = document.getElementById("selectorCuotas");
     if (selector) selector.value = id;
     renderAccionPlan();
+    if (document.activeElement.closest("#tablaCuotas")) {
+        document.querySelector("#accionPlan button").focus();
+    }
 }
 
 function planCuotasActual() {
@@ -387,12 +393,33 @@ function copiarPlan(opcion, btn) {
     }
     const txt = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
 
-    navigator.clipboard.writeText(txt).then(() => {
-        if (window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
-        const original = btn.innerText;
-        btn.innerText = "¡Copiado!";
-        setTimeout(() => btn.innerText = original, 1200);
+    copiarTexto(txt, btn).then((copiado) => {
+        if (copiado && window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
     });
+}
+
+/** Confirmación breve y copia manual si el navegador no permite usar el portapapeles. */
+async function copiarTexto(texto, btn) {
+    const caja = document.getElementById("copiaManual");
+    try {
+        await navigator.clipboard.writeText(texto);
+    } catch (e) {
+        btn.after(caja);
+        caja.hidden = false;
+        const campo = document.getElementById("textoCopiaManual");
+        campo.value = texto;
+        campo.focus();
+        campo.select();
+        return false;
+    }
+    caja.hidden = true;
+    if (!btn.dataset.textoOriginal) btn.dataset.textoOriginal = btn.textContent;
+    clearTimeout(btn.copiaTimer);
+    btn.textContent = "Copiado";
+    btn.copiaTimer = setTimeout(() => {
+        btn.textContent = btn.dataset.textoOriginal;
+    }, 2000);
+    return true;
 }
 
 /** 4b. GENERACIÓN DE PDFs **/
@@ -418,7 +445,7 @@ function encabezadoPDF(doc, titulo) {
     doc.setFillColor(220, 38, 38);
     doc.rect(0, 0, W, 36, "F");
     // Logo
-    try { doc.addImage(LOGO_B64, "PNG", M, 4, 52, 28); } catch(e) {}
+    try { doc.addImage(LOGO_B64, "PNG", M, 4, 52, 28, "logo-core", "FAST"); } catch(e) {}
     // Titulo derecha
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(11);
@@ -642,7 +669,7 @@ function generarPDFQuita(montoFinal, porcReal, tipoParam, datos, opcion) {
     }
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
 
     const tituloDoc = tipo === "tarjeta" ? "Acuerdo Cancelatorio — Tarjeta" : "Acuerdo Cancelatorio";
@@ -749,7 +776,7 @@ function generarPDFQuitaEnCuotas(opcion, datos) {
     }
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
     const hoy = encabezadoPDF(doc, "ACUERDO DE QUITA EN CUOTAS");
     const nroAcuerdo = "QCU-" + hoy.getFullYear() + "-" + String(Math.floor(Math.random() * 90000) + 10000);
@@ -990,11 +1017,8 @@ function copiarChatQuita(id, btn) {
         return;
     }
     const mensaje = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
-    navigator.clipboard.writeText(mensaje).then(() => {
-        if (window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
-        const original = btn.innerText;
-        btn.innerText = "¡Copiado!";
-        setTimeout(() => { btn.innerText = original; }, 1000);
+    copiarTexto(mensaje, btn).then((copiado) => {
+        if (copiado && window.CasosRecientes) CasosRecientes.registrarEnvio([foto]);
     });
 }
 
@@ -1040,11 +1064,9 @@ function renderCaja() {
     cont.innerHTML = lineasCaja().map(([k, v]) => `<p><strong>${k}:</strong> ${v}</p>`).join("");
 }
 
-function copiarTodoPago() {
+function copiarTodoPago(btn) {
     const info = lineasCaja().map(([k, v]) => `${k.toUpperCase()}: ${v}`).join("\n");
-    navigator.clipboard.writeText(info).then(() => {
-        alert("¡Todos los datos de pago copiados!");
-    });
+    copiarTexto(info, btn);
 }
 
 /** Recibe una opción canónica y su contexto congelado desde Cuotas. */
@@ -1060,7 +1082,7 @@ function generarPDFCuotas(opcionOcuotas, contextoOValor, datosLegado) {
         : (PropuestaCore.parseMonto(document.getElementById("saldoInput").value || "0") || 0);
 
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
     
     // Encabezado
@@ -1409,7 +1431,7 @@ function generarPDFCancelacionManual({ nombre, dni, tipo, opcion, fechaVencStr, 
 
     // 4. CREACIÓN DEL PDF (DISEÑO ESTANDARIZADO)
     const { jsPDF } = window.jspdf;
-    const doc = new jsPDF({ unit: "mm", format: "a4" });
+    const doc = new jsPDF({ unit: "mm", format: "a4", compress: true });
     const W = 210, M = 20;
     
     // Encabezado global
