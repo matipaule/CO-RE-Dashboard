@@ -357,7 +357,11 @@ window.Propuestas = (function () {
     const items = listar();
     if (items.length === 0) return;
     const d = leerDeuda();
-    if (!d.nombre || !d.dni) { avisar("⚠️ Completá el nombre y el DNI del titular."); return; }
+    if (!d.nombre || !d.dni) {
+      errorEnCampo(!d.nombre ? campoVisible("nombreInput", "nombreCuotaInput") : campoVisible("dniInput", "dniCuotaInput"),
+        "Completá el nombre y el DNI del titular.");
+      return;
+    }
 
     const otro = items.filter((o) => chocaTitular(o, d))[0];
     if (otro) { avisarOtroTitular(otro, d); return; }
@@ -387,7 +391,8 @@ window.Propuestas = (function () {
     completarTitularVacio(items, d);
     const fotosActualizadas = listar();
     if (fotosActualizadas.some((o) => !o.fechaInicioMoraISO)) {
-      avisar("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
+      errorEnCampo(campoVisible("fechaInicioMoraInputCuotas", "fechaInicioMoraInput"),
+        "Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
       return;
     }
     const invalidas = opcionesInvalidas(fotosActualizadas, d);

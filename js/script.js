@@ -179,6 +179,49 @@ function avisar(mensaje) {
     setTimeout(quitar, 9000);
 }
 
+/** Primer campo visible de la lista (los mismos datos existen en varias solapas). */
+function campoVisible(...ids) {
+    return ids.find((id) => { const el = document.getElementById(id); return el && el.offsetParent !== null; }) || ids[0];
+}
+
+/**
+ * Error junto al campo que hay que corregir: el texto queda debajo del campo, el campo se marca
+ * como inválido, recibe el foco y el error se borra apenas se lo edita. Si el campo no está a la
+ * vista (otra solapa), cae en el aviso flotante.
+ */
+function errorEnCampo(id, mensaje) {
+    const campo = document.getElementById(id);
+    const texto = String(mensaje).replace(/^[\s❌⚠️✅💬]+/u, "").replace(/^ERROR:\s*/, "");
+    if (!campo || campo.offsetParent === null) { avisar(texto); return; }
+    const ancla = campo.closest(".input-wrapper") || campo;
+    const idError = id + "-error";
+    let error = document.getElementById(idError);
+    if (!error) {
+        error = document.createElement("p");
+        error.id = idError;
+        error.className = "error-campo";
+        error.setAttribute("role", "alert");
+        ancla.after(error);
+    }
+    error.textContent = texto;
+    campo.setAttribute("aria-invalid", "true");
+    const descripcion = (campo.getAttribute("aria-describedby") || "").split(" ").filter(Boolean);
+    if (!descripcion.includes(idError)) campo.setAttribute("aria-describedby", descripcion.concat(idError).join(" "));
+    const limpiar = () => {
+        error.remove();
+        campo.removeAttribute("aria-invalid");
+        const resto = (campo.getAttribute("aria-describedby") || "").split(" ").filter((x) => x && x !== idError);
+        if (resto.length) campo.setAttribute("aria-describedby", resto.join(" "));
+        else campo.removeAttribute("aria-describedby");
+        campo.removeEventListener("input", limpiar);
+        campo.removeEventListener("change", limpiar);
+    };
+    campo.addEventListener("input", limpiar);
+    campo.addEventListener("change", limpiar);
+    campo.focus({ preventScroll: true });
+    campo.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
 function calcularCuotas() {
     recalcularNegociacion();
     mostrarResultados("resultadosCuotas");
@@ -432,7 +475,7 @@ function copiarPlan(opcion, btn) {
     if (!contexto) return;
     const foto = opcionCompleta(opcion, contexto);
     if (!foto.fechaInicioMoraISO) {
-        avisar("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
+        errorEnCampo(campoVisible("fechaInicioMoraInputCuotas", "fechaInicioMoraInput"), "Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
         return;
     }
     const txt = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
@@ -697,7 +740,8 @@ function generarPDFQuita(montoFinal, porcReal, tipoParam, datos, opcion) {
     const dni    = datos ? datos.dni    : (document.getElementById("dniInput")?.value || "");
 
     if (!nombre || !dni) {
-        avisar("Para generar el PDF completá el Nombre y DNI del titular.");
+        errorEnCampo(!nombre ? campoVisible("nombreInput", "nombreCuotaInput") : campoVisible("dniInput", "dniCuotaInput"),
+            "Para generar el PDF completá el nombre y el DNI del titular.");
         return;
     }
 
@@ -815,7 +859,8 @@ function generarPDFQuitaEnCuotas(opcion, datos) {
     const nombre = datos ? datos.nombre : "";
     const dni = datos ? datos.dni : "";
     if (!nombre || !dni) {
-        avisar("Para generar el PDF completá el Nombre y DNI del titular.");
+        errorEnCampo(!nombre ? campoVisible("nombreInput", "nombreCuotaInput") : campoVisible("dniInput", "dniCuotaInput"),
+            "Para generar el PDF completá el nombre y el DNI del titular.");
         return;
     }
 
@@ -1058,7 +1103,7 @@ function copiarChatQuita(id, btn) {
     const { opcion, contexto } = oferta;
     const foto = opcionCompleta(opcion, contexto);
     if (!foto.fechaInicioMoraISO) {
-        avisar("⚠️ Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
+        errorEnCampo(campoVisible("fechaInicioMoraInputCuotas", "fechaInicioMoraInput"), "Completá la fecha de inicio de mora de Emerix y recalculá las opciones antes de copiar el mensaje.");
         return;
     }
     const mensaje = PropuestaCore.armarMensaje([foto], { nombre: foto.nombre, dni: foto.dni }, { operador: nombreOperador() });
@@ -1363,7 +1408,9 @@ function generarPDFPuroManual() {
     let moraStr = document.getElementById("moraManualInput")?.value;
     
     if (!saldoTotalStr || !capitalStr || !pagoStr || !moraStr) {
-        avisar("⚠️ Por favor completá el Saldo Total, Capital, Días de Mora y el Monto a Cancelar.");
+        const falta = [["saldoManualInput", saldoTotalStr], ["capitalManualInput", capitalStr],
+            ["moraManualInput", moraStr], ["pagoManualInput", pagoStr]].find(([, v]) => !v)[0];
+        errorEnCampo(falta, "Completá este dato: saldo total, capital, días de mora y monto a cancelar son obligatorios.");
         return;
     }
 
@@ -1388,20 +1435,24 @@ function generarPDFPuroManual() {
     const mora = /^\d+$/.test(moraStr.trim()) ? parseInt(moraStr, 10) : NaN;
     
     if (isNaN(saldoTotal) || isNaN(capital) || isNaN(montoIngresado) || isNaN(mora)) {
-        avisar("⚠️ Verificá que los montos y la mora sean números válidos (no uses letras).");
+        const malo = [["saldoManualInput", saldoTotal], ["capitalManualInput", capital],
+            ["moraManualInput", mora], ["pagoManualInput", montoIngresado]].find(([, v]) => isNaN(v))[0];
+        errorEnCampo(malo, malo === "moraManualInput"
+            ? "Los días de mora van solo con números, sin signos ni letras."
+            : "Monto inválido: usá punto para miles y coma para centavos, por ejemplo 950.000,33.");
         return;
     }
 
     const autorizacion = opcionManualAutorizada({ saldoTotal, capital, diasMora: mora, tipo }, montoIngresado);
     if (!autorizacion.ok) {
-        avisar("❌ ERROR: " + autorizacion.motivo);
+        errorEnCampo("pagoManualInput", autorizacion.motivo);
         return;
     }
 
     const fechaVencStr = document.getElementById("fechaVencManualInput")?.value || "";
     const venc = PropuestaCore.validarFechaVenc(fechaVencStr, new Date());
     if (!venc.ok) {
-        avisar("⚠️ " + venc.motivo);
+        errorEnCampo("fechaVencManualInput", venc.motivo);
         return;
     }
     generarPDFCancelacionManual({ nombre, dni, tipo, opcion: autorizacion.opcion, fechaVencStr });
@@ -1445,18 +1496,20 @@ function generarPDFFDP() {
     const dni = document.getElementById("dniFDPInput").value.trim();
     const tipo = document.getElementById("tipoProductoFDP").value;
     if (!nombre || !dni || !["prestamo", "tarjeta"].includes(tipo)) {
-        avisar("Completá el nombre, DNI y tipo de producto del deudor.");
+        errorEnCampo(!nombre ? "nombreFDPInput" : !dni ? "dniFDPInput" : "tipoProductoFDP",
+            "Completá el nombre, el DNI y el tipo de producto del deudor.");
         return;
     }
     const resultado = actualizarResumenFDP();
     if (!resultado.ok) {
-        avisar("❌ ERROR: " + resultado.motivo);
+        // El resumen ya muestra el motivo; el error va al campo que lo provoca.
+        errorEnCampo(/monto aprobado/i.test(resultado.motivo) ? "montoFDPInput" : "saldoFDPInput", resultado.motivo);
         return;
     }
     const fechaVencStr = document.getElementById("fechaVencFDPInput").value;
     const venc = PropuestaCore.validarFechaVenc(fechaVencStr, new Date());
     if (!venc.ok) {
-        avisar(venc.motivo);
+        errorEnCampo("fechaVencFDPInput", venc.motivo);
         return;
     }
     generarPDFCancelacionManual({ nombre, dni, tipo, opcion: resultado.opcion, fechaVencStr, fueraDePauta: true });

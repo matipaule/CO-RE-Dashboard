@@ -720,3 +720,16 @@ select:focus-visible,
 @media (prefers-reduced-motion: reduce) { .aviso-flotante { animation: none; } }
 
 ::selection { background: rgba(56, 189, 248, 0.35); color: var(--text-main); }
+
+/* Error junto al campo: texto debajo y borde del campo en rojo hasta que se lo edita. */
+.error-campo {
+    margin: 6px 0 0;
+    color: #fca5a5;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+[aria-invalid="true"],
+.input-wrapper input[aria-invalid="true"] {
+    border-color: var(--accent-red) !important;
+    box-shadow: 0 0 0 1px var(--accent-red);
+}
