@@ -26,6 +26,14 @@ function activarSeccion(id) {
     document.querySelectorAll('main > .container > section').forEach(sec => {
         sec.className = sec.id === id ? 'pagina-activa card' : 'pagina-oculta card';
     });
+    // Se recuerda la solapa para volver a ella al abrir: Inicio no es un paso obligado.
+    try { localStorage.setItem("co_re_solapa", id); } catch (e) { /* sin storage: arranca en Inicio */ }
+}
+
+function solapaInicial() {
+    let id = "";
+    try { id = localStorage.getItem("co_re_solapa") || ""; } catch (e) { /* sin storage */ }
+    return id && document.getElementById(id) && document.querySelector(`nav a[data-seccion="${id}"]`) ? id : "inicio";
 }
 
 function navegarA(seccionId) {
@@ -44,7 +52,7 @@ function navegarAModalidad(modalidad) {
 }
 
 window.onload = () => {
-    activarSeccion('inicio');
+    activarSeccion(solapaInicial());
     renderResumenes();
     renderCaja();
     // El calendario no deja elegir un vencimiento anterior a hoy (año equivocado).
