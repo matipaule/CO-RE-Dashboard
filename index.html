@@ -17,7 +17,9 @@
     </script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/temporada.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
@@ -662,7 +664,7 @@
 
                 <article class="ayuda-item" id="guia-inicio">
                     <h3>1. Antes de empezar</h3>
-                    <p>El dashboard arma propuestas de pago, mensajes de WhatsApp y acuerdos en PDF a partir de los datos del cliente. No registra pagos ni reemplaza a Emerix.</p>
+                    <p>El dashboard arma propuestas de pago, mensajes de WhatsApp y acuerdos en PDF a partir de los datos del cliente; los pagos se siguen registrando en Emerix.</p>
                     <ul class="lista-politicas">
                         <li><strong>Operador:</strong> escribí tu nombre arriba de todo una sola vez. Los mensajes se presentan con él.</li>
                         <li><strong>Datos que necesitás:</strong> nombre y DNI del titular, saldo total con intereses y saldo capital (Emerix), días de mora (Mambu), fecha de inicio de mora (Emerix) y cantidad de préstamos y cuotificaciones.</li>
@@ -717,7 +719,7 @@
                         <li>Más de $20.000.000: hasta 36 cuotas.</li>
                     </ul>
                     <p><strong>Cuota mínima:</strong> ningún plan en cuotas (acuerdo de pago o quita en cuotas) puede tener cuotas menores a $50.000. El dashboard no muestra esos planes.</p>
-                    <p><strong>Tarjeta de crédito:</strong> solo cancelaciones en un pago (con o sin quita). No admite cuotas, quita en cuotas ni refinanciación.</p>
+                    <p><strong>Tarjeta de crédito:</strong> solo cancelaciones en un pago (con o sin quita), sin cuotas, quita en cuotas ni refinanciación.</p>
                     <p><strong>Refinanciación:</strong> solo préstamos y cuotificaciones, desde 12 cuotas, tasa anual del 50%.</p>
                 </article>
 
@@ -746,7 +748,7 @@
                 <article class="ayuda-item" id="guia-datos">
                     <h3>7. Datos guardados en tu PC</h3>
                     <ul class="lista-politicas">
-                        <li>Tu nombre de operador y los casos recientes se guardan <strong>solo en tu navegador</strong>. No viajan por internet y otros operadores no los ven.</li>
+                        <li>Tu nombre de operador y los casos recientes se guardan <strong>solo en tu navegador</strong>: no viajan por internet y otros operadores no los ven.</li>
                         <li>Los casos recientes se borran solos a las <strong>48 horas</strong> del último cálculo, y se guardan como máximo 30.</li>
                         <li>Si cambiás de PC o de navegador, o limpiás los datos de navegación, la lista empieza vacía.</li>
                         <li>Si usás una PC compartida, tocá <em>Borrar todos</em> al terminar el día.</li>
@@ -827,7 +829,7 @@
 
                     <label for="refiPropFecha">Fecha límite de pago del anticipo</label>
                     <input type="date" id="refiPropFecha">
-                    <small class="nota-campo">Ualá tarda 7 días hábiles como mínimo en aprobar el plan. No contempla feriados: si la semana tiene uno, sumá margen.</small>
+                    <small class="nota-campo">Ualá tarda como mínimo 7 días hábiles en aprobar el plan, sin contar feriados: si la semana tiene uno, sumá margen.</small>
 
                     <div id="refiPropErrores" class="errores-campo"></div>
                     <button id="btnCopiarPropuestaRefi" class="btn-main btn-ancho-completo">Copiar propuesta</button>
@@ -884,7 +886,7 @@
 
                     <label for="refiConfFecha">Fecha límite para abonar el anticipo</label>
                     <input type="date" id="refiConfFecha">
-                    <small class="nota-campo">Ualá tarda 7 días hábiles como mínimo en aprobar el plan. No contempla feriados.</small>
+                    <small class="nota-campo">Ualá tarda como mínimo 7 días hábiles en aprobar el plan, sin contar feriados.</small>
 
                     <label for="refiConfDiaVenc">Día de vencimiento de las cuotas</label>
                     <div class="input-wrapper">
