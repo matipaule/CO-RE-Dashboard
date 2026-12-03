@@ -21,11 +21,19 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <symbol id="i-usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.6 4-5.5 7-5.5s5.8 1.9 7 5.5"/></symbol>
+    <symbol id="i-dni" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.7-2.2 3-2.2s2.4.7 3 2.2M14.5 10h4M14.5 13.5h3"/></symbol>
+    <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-maletin" viewBox="0 0 24 24"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5v-2A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2M3 12.5h18"/></symbol>
+    <symbol id="i-banco" viewBox="0 0 24 24"><path d="M3 9.5 12 4l9 5.5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></symbol>
+    <symbol id="i-documento" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></symbol>
+</svg>
 
 <header>
     <div class="header-content">
         <div class="logo">
-            <a href="#" onclick="navegarA('inicio'); return false;" style="text-decoration: none; color: inherit; cursor: pointer;">
+            <a class="enlace-limpio" href="#" onclick="navegarA('inicio'); return false;">
                 Estudio<span> CO-RE</span>
             </a>
         </div>
@@ -57,7 +65,7 @@
         <!-- Nombre del operador: va fuera de las dos solapas porque el mensaje de WhatsApp lo
              usa desde cualquiera. Se guarda en el navegador, así se escribe una sola vez. -->
         <div class="fila-operador">
-            <label for="inputOperador">👤 Operador</label>
+            <label for="inputOperador">Operador</label>
             <input type="text" id="inputOperador" placeholder="Tu nombre" maxlength="40"
                    autocomplete="off"
                    oninput="localStorage.setItem('co_re_operador', this.value)">
@@ -82,7 +90,7 @@
                     <h3>PDF Manual</h3>
                     <p>Generar un acuerdo a medida.</p>
                 </a>
-                <a class="card-acceso" href="#fdp" onclick="navegarA('fdp'); return false;" style="text-decoration: none; color: inherit;">
+                <a class="card-acceso" href="#fdp" onclick="navegarA('fdp'); return false;">
                     <h3>PDF FDP</h3>
                     <p>Calcular y generar una cancelación fuera de pauta.</p>
                 </a>
@@ -113,19 +121,19 @@
             <h2>Acuerdos de Pago sin quita</h2>
             <details class="casos-recientes" data-casos-recientes></details>
             <div class="input-container">
-                <div style="display: flex; gap: 15px; flex-wrap: wrap; margin-bottom: 4px;">
-                    <div style="flex: 1; min-width: 200px;">
+                <div class="fila fila-junta">
+                    <div class="col col-200">
                         <label for="nombreCuotaInput">Nombre del Deudor</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">👤</span>
-                            <input type="text" id="nombreCuotaInput" placeholder="Ej: Juan Pérez" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-usuario"/></svg></span>
+                            <input class="con-icono" type="text" id="nombreCuotaInput" placeholder="Ej: Juan Pérez">
                         </div>
                     </div>
-                    <div style="flex: 1; min-width: 140px;">
+                    <div class="col col-140">
                         <label for="dniCuotaInput">DNI</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">🆔</span>
-                            <input type="text" id="dniCuotaInput" placeholder="Ej: 35.123.456" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-dni"/></svg></span>
+                            <input class="con-icono" type="text" id="dniCuotaInput" placeholder="Ej: 35.123.456">
                         </div>
                     </div>
                 </div>
@@ -137,27 +145,27 @@
                 <div>
                     <label for="moraInputCuotas">Días de Mora (Del saldo Mambu)</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">📅</span>
-                        <input type="number" id="moraInputCuotas" placeholder="Ej: 130" style="padding-left: 45px;" min="0">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg></span>
+                        <input class="con-icono" type="number" id="moraInputCuotas" placeholder="Ej: 130" min="0">
                     </div>
-                    <p style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Mínimo 90 días de mora para ofrecer cuotas.</p>
+                    <p class="ayuda-campo">Mínimo 90 días de mora para ofrecer cuotas.</p>
                 </div>
-                <div style="margin-bottom: 15px;">
+                <div class="campo">
                     <label for="fechaInicioMoraInputCuotas">Fecha de inicio de mora (Emerix)</label>
-                    <input type="date" id="fechaInicioMoraInputCuotas" aria-describedby="ayudaFechaMoraCuotas" style="padding-left:14px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 14px; color:white; width:100%; box-sizing:border-box;">
-                    <p id="ayudaFechaMoraCuotas" style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Necesaria para los mensajes de WhatsApp. Completala antes de calcular y sumar opciones a la propuesta. Los días de mora se usan para aplicar las políticas.</p>
+                    <input type="date" id="fechaInicioMoraInputCuotas" aria-describedby="ayudaFechaMoraCuotas">
+                    <p class="ayuda-campo" id="ayudaFechaMoraCuotas">Necesaria para los mensajes de WhatsApp. Completala antes de calcular y sumar opciones a la propuesta. Los días de mora se usan para aplicar las políticas.</p>
                 </div>
-                <div style="margin-bottom: 15px;">
+                <div class="campo">
                     <label for="capitalCuotaInput">Saldo Capital (CRM)</label>
                     <div class="input-wrapper">
                         <span class="currency-symbol">$</span>
-                        <input type="text" id="capitalCuotaInput" placeholder="0.000,00" style="padding-left: 45px;">
+                        <input class="con-icono" type="text" id="capitalCuotaInput" placeholder="0.000,00">
                     </div>
                 </div>
                 <div>
                     <label for="fechaVencInput">Fecha de vencimiento de la oferta (opcional)</label>
-                    <input type="date" id="fechaVencInput" style="padding-left:14px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 14px; color:white; width:100%; box-sizing:border-box;">
-                    <p style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Si no completás una fecha, el PDF mostrará vencimiento a 48 hs.</p>
+                    <input type="date" id="fechaVencInput">
+                    <p class="ayuda-campo">Si no completás una fecha, el PDF mostrará vencimiento a 48 hs.</p>
                 </div>
 
                 <!-- Espejo de los campos de la solapa Quitas (ver ESPEJOS en js/propuestas.js).
@@ -166,28 +174,28 @@
                      en esta pantalla para cambiar el tipo: la calculadora quedaba muerta. Y sin
                      las cantidades, los productos quedaban en 0 y el mensaje y el PDF salían
                      sin la línea "Productos en gestión". -->
-                <div style="display: flex; gap: 15px; margin-top: 15px; margin-bottom: 15px;">
-                    <div style="flex: 1;">
+                <div class="fila mt-15">
+                    <div class="col">
                         <label for="cantPrestamosCuotas">Cantidad de préstamos</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">🏦</span>
-                            <input type="number" id="cantPrestamosCuotas" min="0" value="0" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-banco"/></svg></span>
+                            <input class="con-icono" type="number" id="cantPrestamosCuotas" min="0" value="0">
                         </div>
                     </div>
-                    <div style="flex: 1;">
+                    <div class="col">
                         <label for="cantCuotificacionesCuotas">Cantidad de cuotificaciones</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">📄</span>
-                            <input type="number" id="cantCuotificacionesCuotas" min="0" value="0" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-documento"/></svg></span>
+                            <input class="con-icono" type="number" id="cantCuotificacionesCuotas" min="0" value="0">
                         </div>
                     </div>
                 </div>
 
-                <div style="margin-bottom: 20px;">
+                <div class="separado">
                     <label for="tipoProductoCuotas">Tipo de producto</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">💼</span>
-                        <select id="tipoProductoCuotas" style="padding: 12px 14px 12px 45px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; color:white; width:100%; box-sizing:border-box; appearance:none;">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-maletin"/></svg></span>
+                        <select class="select-icono" id="tipoProductoCuotas">
                             <option value="prestamo">Préstamo / Cuotificación</option>
                             <option value="tarjeta">Tarjeta de crédito</option>
                         </select>
@@ -237,77 +245,77 @@
         <section id="quitas" class="pagina-oculta card">
             <h2>Campaña de Quitas Autorizadas</h2>
             <details class="casos-recientes" data-casos-recientes></details>
-            <div class="input-container" style="max-width: 100%; margin: 0 auto;">
+            <div class="input-container sin-margen-abajo">
 
-                <div style="display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 250px;">
+                <div class="fila">
+                    <div class="col col-250">
                         <label for="nombreInput">Nombre del Deudor</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">👤</span>
-                            <input type="text" id="nombreInput" placeholder="Ej: Juan Pérez" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-usuario"/></svg></span>
+                            <input class="con-icono" type="text" id="nombreInput" placeholder="Ej: Juan Pérez">
                         </div>
                     </div>
-                    <div style="flex: 1; min-width: 150px;">
+                    <div class="col col-150">
                         <label for="dniInput">DNI</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">🆔</span>
-                            <input type="text" id="dniInput" placeholder="Ej: 35.123.456" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-dni"/></svg></span>
+                            <input class="con-icono" type="text" id="dniInput" placeholder="Ej: 35.123.456">
                         </div>
                     </div>
                 </div>
 
-                <div style="margin-bottom: 15px;">
+                <div class="campo">
                     <label for="totalConInteresInput">Saldo Total Actual (Con intereses)</label>
                     <div class="input-wrapper">
                         <span class="currency-symbol">$</span>
-                        <input type="text" id="totalConInteresInput" placeholder="0.000,00" style="padding-left: 45px;">
+                        <input class="con-icono" type="text" id="totalConInteresInput" placeholder="0.000,00">
                     </div>
                 </div>
 
-                <div style="margin-bottom: 15px;">
+                <div class="campo">
                     <label for="capitalInput">Saldo Capital (CRM)</label>
                     <div class="input-wrapper">
                         <span class="currency-symbol">$</span>
-                        <input type="text" id="capitalInput" placeholder="0.000,00" style="padding-left: 45px;">
+                        <input class="con-icono" type="text" id="capitalInput" placeholder="0.000,00">
                     </div>
                 </div>
 
-                <div style="margin-bottom: 15px;">
+                <div class="campo">
                     <label for="moraInput">Días de Mora (Del saldo Mambu)</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">📅</span>
-                        <input type="number" id="moraInput" placeholder="Ej: 130" style="padding-left: 45px;">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg></span>
+                        <input class="con-icono" type="number" id="moraInput" placeholder="Ej: 130">
                     </div>
                 </div>
 
-                <div style="margin-bottom: 15px;">
+                <div class="campo">
                     <label for="fechaInicioMoraInput">Fecha de inicio de mora (Emerix)</label>
-                    <input type="date" id="fechaInicioMoraInput" aria-describedby="ayudaFechaMoraQuitas" style="padding-left:14px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 14px; color:white; width:100%; box-sizing:border-box;">
-                    <p id="ayudaFechaMoraQuitas" style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Necesaria para los mensajes de WhatsApp. Completala antes de calcular y sumar opciones a la propuesta. Los días de mora se usan para aplicar las políticas.</p>
+                    <input type="date" id="fechaInicioMoraInput" aria-describedby="ayudaFechaMoraQuitas">
+                    <p class="ayuda-campo" id="ayudaFechaMoraQuitas">Necesaria para los mensajes de WhatsApp. Completala antes de calcular y sumar opciones a la propuesta. Los días de mora se usan para aplicar las políticas.</p>
                 </div>
 
-                <div style="display: flex; gap: 15px; margin-bottom: 15px;">
-                    <div style="flex: 1;">
+                <div class="fila">
+                    <div class="col">
                         <label for="cantPrestamos">Cantidad de préstamos</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">🏦</span>
-                            <input type="number" id="cantPrestamos" min="0" value="0" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-banco"/></svg></span>
+                            <input class="con-icono" type="number" id="cantPrestamos" min="0" value="0">
                         </div>
                     </div>
-                    <div style="flex: 1;">
+                    <div class="col">
                         <label for="cantCuotificaciones">Cantidad de cuotificaciones</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">📄</span>
-                            <input type="number" id="cantCuotificaciones" min="0" value="0" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-documento"/></svg></span>
+                            <input class="con-icono" type="number" id="cantCuotificaciones" min="0" value="0">
                         </div>
                     </div>
                 </div>
 
-                <div style="margin-bottom: 20px;">
+                <div class="separado">
                     <label for="tipoProductoQuita">Tipo de producto</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">💼</span>
-                        <select id="tipoProductoQuita" style="padding: 12px 14px 12px 45px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; color:white; width:100%; box-sizing:border-box; appearance:none;">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-maletin"/></svg></span>
+                        <select class="select-icono" id="tipoProductoQuita">
                             <option value="prestamo">Préstamo / Cuotificación</option>
                             <option value="tarjeta">Tarjeta de crédito</option>
                         </select>
@@ -316,8 +324,8 @@
 
                 <div>
                     <label for="fechaVencInputQuita">Fecha de vencimiento de la oferta (opcional)</label>
-                    <input type="date" id="fechaVencInputQuita" style="padding-left:14px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 14px; color:white; width:100%; box-sizing:border-box;">
-                    <p style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Si no completás una fecha, el PDF mostrará vencimiento a 48 hs.</p>
+                    <input type="date" id="fechaVencInputQuita">
+                    <p class="ayuda-campo">Si no completás una fecha, el PDF mostrará vencimiento a 48 hs.</p>
                 </div>
                 <button onclick="generarEscalaQuitas()" class="btn-main btn-ancho-completo">Calcular quitas</button>
             </div>
@@ -355,78 +363,78 @@
 
         <section id="manual" class="pagina-oculta card">
             <h2>Generación de PDF Manual</h2>
-            <p style="color: var(--text-dim); margin-bottom: 20px;">Ingresá los montos y validá según políticas de mora antes de generar.</p>
+            <p class="texto-tenue separado">Ingresá los montos y validá según políticas de mora antes de generar.</p>
             
-            <div class="input-container" style="max-width: 100%; margin: 0 auto;">
-                <div style="display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 250px;">
+            <div class="input-container sin-margen-abajo">
+                <div class="fila">
+                    <div class="col col-250">
                         <label for="nombreManualInput">Nombre del Deudor</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">👤</span>
-                            <input type="text" id="nombreManualInput" placeholder="Ej: Juan Pérez" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-usuario"/></svg></span>
+                            <input class="con-icono" type="text" id="nombreManualInput" placeholder="Ej: Juan Pérez">
                         </div>
                     </div>
-                    <div style="flex: 1; min-width: 150px;">
+                    <div class="col col-150">
                         <label for="dniManualInput">DNI</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">🆔</span>
-                            <input type="text" id="dniManualInput" placeholder="Ej: 35.123.456" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-dni"/></svg></span>
+                            <input class="con-icono" type="text" id="dniManualInput" placeholder="Ej: 35.123.456">
                         </div>
                     </div>
                 </div>
 
-                <div style="display: flex; gap: 15px; margin-bottom: 15px; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 200px;">
+                <div class="fila">
+                    <div class="col col-200">
                         <label for="saldoManualInput">Saldo Total Actual (Con intereses)</label>
                         <div class="input-wrapper">
                             <span class="currency-symbol">$</span>
-                            <input type="text" id="saldoManualInput" placeholder="150.000,00" style="padding-left: 45px;">
+                            <input class="con-icono" type="text" id="saldoManualInput" placeholder="150.000,00">
                         </div>
                     </div>
-                    <div style="flex: 1; min-width: 200px;">
+                    <div class="col col-200">
                         <label for="capitalManualInput">Saldo Capital (CRM)</label>
                         <div class="input-wrapper">
                             <span class="currency-symbol">$</span>
-                            <input type="text" id="capitalManualInput" placeholder="100.000,00" style="padding-left: 45px;">
+                            <input class="con-icono" type="text" id="capitalManualInput" placeholder="100.000,00">
                         </div>
                     </div>
                 </div>
 
-                <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
-                    <div style="flex: 1; min-width: 150px;">
+                <div class="fila separado">
+                    <div class="col col-150">
                         <label for="moraManualInput">Días de Mora (Mambu)</label>
                         <div class="input-wrapper">
-                            <span class="currency-symbol">📅</span>
-                            <input type="number" id="moraManualInput" placeholder="Ej: 130" style="padding-left: 45px;">
+                            <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg></span>
+                            <input class="con-icono" type="number" id="moraManualInput" placeholder="Ej: 130">
                         </div>
                     </div>
-                    <div style="flex: 1; min-width: 250px;">
+                    <div class="col col-250">
                         <label for="pagoManualInput">Monto Exacto a Cancelar</label>
                         <div class="input-wrapper">
                             <span class="currency-symbol">$</span>
-                            <input type="text" id="pagoManualInput" placeholder="50.000,00" style="padding-left: 45px;">
+                            <input class="con-icono" type="text" id="pagoManualInput" placeholder="50.000,00">
                         </div>
                     </div>
                 </div>
                 
                 <div>
                     <label for="fechaVencManualInput">Fecha de vencimiento (opcional)</label>
-                    <input type="date" id="fechaVencManualInput" style="padding-left:14px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; padding:12px 14px; color:white; width:100%; box-sizing:border-box;">
-                    <p style="font-size:0.78rem; color:#94a3b8; margin-top:4px;">Si no completás una fecha, el PDF mostrará vencimiento a 48 hs.</p>
+                    <input type="date" id="fechaVencManualInput">
+                    <p class="ayuda-campo">Si no completás una fecha, el PDF mostrará vencimiento a 48 hs.</p>
                 </div>
 
-                <div style="margin-top: 15px;">
+                <div class="mt-15">
                     <label for="tipoProductoManual">Tipo de producto</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">💼</span>
-                        <select id="tipoProductoManual" style="padding: 12px 14px 12px 45px; font-size:1rem; background:#0f172a; border:1px solid #334155; border-radius:8px; color:white; width:100%; box-sizing:border-box; appearance:none;">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-maletin"/></svg></span>
+                        <select class="select-icono" id="tipoProductoManual">
                             <option value="prestamo">Préstamo / Cuotificación</option>
                             <option value="tarjeta">Tarjeta de crédito</option>
                         </select>
                     </div>
                 </div>
                 
-                <button onclick="generarPDFPuroManual()" class="btn-main" style="width: 100%; margin-top: 15px;">Validar y generar acuerdo</button>
+                <button onclick="generarPDFPuroManual()" class="btn-main btn-ancho-completo mt-15">Validar y generar acuerdo</button>
             </div>
         </section>
 
@@ -473,7 +481,7 @@
                         <label for="montoFDPInput">Monto aprobado por el banco</label>
                         <div class="input-wrapper">
                             <span class="currency-symbol">$</span>
-                            <input type="text" id="montoFDPInput" placeholder="400.000" inputmode="decimal" aria-describedby="formatoFDP" required style="padding-left: 45px;">
+                            <input class="con-icono" type="text" id="montoFDPInput" placeholder="400.000" inputmode="decimal" aria-describedby="formatoFDP" required>
                         </div>
                     </div>
                     <div>
@@ -482,23 +490,23 @@
                         <small id="vencimientoFDP" class="nota-campo">Si no completás una fecha, vence a 48 hs.</small>
                     </div>
                 </div>
-                <div id="resumenFDP" class="ayuda-item" role="status" style="white-space: pre-line;">Ingresá el saldo total, el capital y el monto aprobado para ver el resumen del acuerdo.</div>
+                <div id="resumenFDP" class="ayuda-item pre-line" role="status">Ingresá el saldo total, el capital y el monto aprobado para ver el resumen del acuerdo.</div>
                 <button type="submit" class="btn-main">Generar PDF FDP</button>
             </form>
         </section>
 
         <section id="caja" class="pagina-oculta card">
-            <h2>🏦 Información de Pago</h2>
-            <div class="ayuda-item" style="border-left: 4px solid var(--primary);">
-                <div style="display:flex; gap:15px; flex-wrap:wrap; margin-bottom:15px;">
-                    <div style="flex:1; min-width:200px;">
+            <h2>Información de Pago</h2>
+            <div class="ayuda-item">
+                <div class="fila">
+                    <div class="col col-200">
                         <label for="cajaTipo">Tipo de caso</label>
                         <select id="cajaTipo" onchange="renderCaja()">
                             <option value="prestamo">Préstamo / cuotificación</option>
                             <option value="tarjeta">Tarjeta de crédito</option>
                         </select>
                     </div>
-                    <div id="cajaQuitaGrupo" style="flex:1; min-width:200px;" hidden>
+                    <div class="col col-200" id="cajaQuitaGrupo" hidden>
                         <label for="cajaQuita">Propuesta</label>
                         <select id="cajaQuita" onchange="renderCaja()">
                             <option value="con">Con quita</option>
@@ -507,7 +515,7 @@
                     </div>
                 </div>
                 <div id="datosTransferenciaCompleto"></div>
-                <button class="btn-main" style="margin-top: 15px; width: 100%;" onclick="copiarTodoPago(this)">
+                <button class="btn-main btn-ancho-completo mt-15" onclick="copiarTodoPago(this)">
                     Copiar datos completos
                 </button>
             </div>
@@ -515,15 +523,15 @@
 
         <section id="politicas" class="pagina-oculta card">
             <h2>Políticas de Gestión</h2>
-            <div class="ayuda-item" style="background: #161e2e; margin-bottom: 20px;">
-                <h3>📊 Límites de Cuotas</h3>
+            <div class="ayuda-item fondo-hundido separado">
+                <h3>Límites de Cuotas</h3>
                 <ul class="lista-politicas">
                     <li><strong>Hasta $1M:</strong> Max 12 cuotas.</li>
                     <li><strong>$1M a $6M:</strong> Max 15 cuotas.</li>
                     <li><strong>$6M a $20M:</strong> Max 18 cuotas.</li>
                     <li><strong>+$20M:</strong> Max 36 cuotas.</li>
                 </ul>
-                <h3>📊 Quitas Máximas</h3>
+                <h3>Quitas Máximas</h3>
                 <ul class="lista-politicas">
                     <li><strong>30-90 días:</strong> 100% Int.</li>
                     <li><strong>90-120 días:</strong> 100% Int. + 20% Cap.</li>
@@ -532,7 +540,7 @@
                     <li><strong>180 días o más:</strong> 100% Int. + 70% Cap. en un pago <em>(tope máximo)</em></li>
                     <li><strong>Quita en cuotas (180 días o más):</strong> únicamente 100% Int. + 40% Cap. en 3 cuotas. La quita se aplica al pagar la última cuota: avisale al titular.</li>
                 </ul>
-                <h3>📌 Datos importantes</h3>
+                <h3>Datos importantes</h3>
                 <ul class="lista-politicas">
                     <li>Todos los acuerdos especiales se pagan a nuestros CBU y Back Office los imputa a mano.</li>
                     <li>Cargá cada pago en el form y en Émerix.</li>
@@ -541,7 +549,7 @@
                 </ul>
             </div>
             <div class="ayuda-item">
-                <h3>💡 Tips de Cierre</h3>
+                <h3>Tips de Cierre</h3>
                 <p><span class="dot crit"></span> <strong>Cuota Mínima:</strong> $50.000 (Sin excepción).</p>
                 <p><span class="dot rec"></span> <strong>Negociacion escalonada:</strong> Siempre empezar por la quita de intereses.</p>
                 <p><strong>BCRA:</strong> Informar demora de 30-60 días en actualizar.</p>
@@ -549,24 +557,24 @@
         </section>
 
         <section id="faq" class="pagina-oculta card">
-            <div class="welcome-header" style="text-align: left; margin-bottom: 25px;">
+            <div class="welcome-header bloque-izq">
                 <h2>Preguntas Frecuentes y Soporte</h2>
                 <p>Guía de respuestas rápidas para el deudor y consultas operativas.</p>
             </div>
 
             <div class="faq-grid">
 
-                <div class="ayuda-item" style="border-left: 4px solid #f59e0b;">
-                    <div class="faq-tag" style="color: #f59e0b; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px;">SISTEMAS</div>
-                    <h4>🔍 ¿El Veraz/BCRA se regulariza de inmediato?</h4>
+                <div class="ayuda-item">
+                    <div class="faq-tag etiqueta-ayuda tono-ambar">SISTEMAS</div>
+                    <h4>¿El Veraz/BCRA se regulariza de inmediato?</h4>
                     <p><strong>No.</strong> La regularización ocurre al <strong>mes siguiente</strong> de pagar. La web del BCRA muestra datos con <strong>60 días</strong> de retraso.</p>
-                    <p style="margin-top: 8px;"><a href="https://www.bcra.gov.ar" target="_blank" style="color: var(--primary);">www.bcra.gov.ar</a></p>
+                    <p class="mt-8"><a class="texto-acento" href="https://www.bcra.gov.ar" target="_blank">www.bcra.gov.ar</a></p>
                 </div>
 
-                <div class="ayuda-item" style="border-left: 4px solid #3b82f6;">
-                    <div class="faq-tag" style="color: #3b82f6; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px;">TARJETAS</div>
-                    <h4>💳 Tarjeta de Crédito (Mastercard)</h4>
-                    <ul class="lista-politicas" style="font-size: 0.85rem; margin-top: 10px;">
+                <div class="ayuda-item">
+                    <div class="faq-tag etiqueta-ayuda tono-azul">TARJETAS</div>
+                    <h4>Tarjeta de Crédito (Mastercard)</h4>
+                    <ul class="lista-politicas chico mt-10">
                         <li><strong>Quitas:</strong> Se permiten únicamente para cancelación en un pago: quita de intereses y quita sobre capital según los días de mora.</li>
                         <li><strong>Cuotas:</strong> No admite Acuerdos de Pago ni quita en cuotas.</li>
                         <li><strong>Refinanciación:</strong> No habilitada por Ualá para tarjeta.</li>
@@ -575,54 +583,54 @@
                     </ul>
                 </div>
 
-                <div class="ayuda-item" style="border-left: 4px solid #10b981;">
-                    <div class="faq-tag" style="color: #10b981; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px;">PAGOS</div>
-                    <h4>🏦 CBU vs CVU: ¿Dónde debe pagar?</h4>
-                    <p style="margin-bottom: 8px;"><strong>CBU (Oficial):</strong> Obligatorio para <strong>Cuotas o Quitas</strong>. Si paga por CVU, el beneficio se pierde y <strong>no hay devolución</strong>. La app no lo permite.</p>
+                <div class="ayuda-item">
+                    <div class="faq-tag etiqueta-ayuda tono-verde">PAGOS</div>
+                    <h4>CBU vs CVU: ¿Dónde debe pagar?</h4>
+                    <p class="mb-8"><strong>CBU (Oficial):</strong> Obligatorio para <strong>Cuotas o Quitas</strong>. Si paga por CVU, el beneficio se pierde y <strong>no hay devolución</strong>. La app no lo permite.</p>
                     <p><strong>CVU (Personal):</strong> No corresponde a acuerdos de Cuotas o Quitas.</p>
                 </div>
 
-                <div class="ayuda-item" style="border-left: 4px solid #38bdf8;">
-                    <div class="faq-tag" style="color: #38bdf8; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px;">CUENTA</div>
-                    <h4>📱 ¿Cuándo puedo volver a usar la cuenta Ualá?</h4>
+                <div class="ayuda-item">
+                    <div class="faq-tag etiqueta-ayuda tono-acento">CUENTA</div>
+                    <h4>¿Cuándo puedo volver a usar la cuenta Ualá?</h4>
                     <p>Una vez que esté <strong>cancelada toda la deuda</strong>.</p>
-                    <p style="margin-top: 8px; color: #ef4444; font-weight: bold;">⚠ Mientras el pago está EN PROCESO, NO SE DEBE USAR la cuenta.</p>
+                    <p class="mt-8 texto-alerta">Mientras el pago está EN PROCESO, NO SE DEBE USAR la cuenta.</p>
                 </div>
 
-                <div class="ayuda-item" style="background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.1);">
-                    <div class="faq-tag" style="color: var(--primary); font-size: 0.7rem; font-weight: bold; margin-bottom: 5px;">SEGURIDAD</div>
-                    <h4>🛡️ ¿Cómo demostrar que no es una estafa?</h4>
-                    <p style="font-size: 0.85rem;">El CBU está a nombre de <strong>UALÁ BANK S.A.U.</strong> (Banco WILOBANK SAU). Puede chatear con Ualá desde la app (Uali) o verificar en <a href="https://www.uala.com.ar/gestion-cobranzas" target="_blank" style="color: var(--primary);">uala.com.ar/cobranzas</a>.</p>
-                    <p style="margin-top: 8px; font-size: 0.85rem;"><strong>Nunca pedimos claves ni acceso remoto.</strong></p>
+                <div class="ayuda-item recuadro-punteado">
+                    <div class="faq-tag etiqueta-ayuda tono-acento">SEGURIDAD</div>
+                    <h4>¿Cómo demostrar que no es una estafa?</h4>
+                    <p class="chico">El CBU está a nombre de <strong>UALÁ BANK S.A.U.</strong> (Banco WILOBANK SAU). Puede chatear con Ualá desde la app (Uali) o verificar en <a class="texto-acento" href="https://www.uala.com.ar/gestion-cobranzas" target="_blank">uala.com.ar/cobranzas</a>.</p>
+                    <p class="mt-8 chico"><strong>Nunca pedimos claves ni acceso remoto.</strong></p>
                 </div>
 
-                <div class="ayuda-item" style="border-left: 4px solid #8b5cf6;">
-                    <div class="faq-tag" style="color: #8b5cf6; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px;">CALCULADORA</div>
-                    <h4>📏 ¿Por qué no veo planes largos?</h4>
+                <div class="ayuda-item">
+                    <div class="faq-tag etiqueta-ayuda tono-violeta">CALCULADORA</div>
+                    <h4>¿Por qué no veo planes largos?</h4>
                     <p>El sistema oculta automáticamente las opciones donde la cuota es menor a <strong>$50.000</strong> (Mínimo por política).</p>
                 </div>
 
-                <div class="ayuda-item" style="border-left: 4px solid #10b981;">
-                    <div class="faq-tag" style="color: #10b981; font-size: 0.7rem; font-weight: bold; margin-bottom: 5px;">FORMULARIOS</div>
-                    <h4>📋 ¿Dónde encuentro los formularios?</h4>
+                <div class="ayuda-item">
+                    <div class="faq-tag etiqueta-ayuda tono-verde">FORMULARIOS</div>
+                    <h4>¿Dónde encuentro los formularios?</h4>
                     <p>Accedé a todos los formularios oficiales desde el portal de onboarding de Ualá:</p>
-                    <a href="https://sites.google.com/uala.com.ar/onboarding-de-agencias-uala/forms" 
+                    <a class="dato-destacado" href="https://sites.google.com/uala.com.ar/onboarding-de-agencias-uala/forms" 
                        target="_blank" 
-                       style="color: var(--primary); font-weight: 600; word-break: break-all;">
-                        📎 Portal de Formularios Ualá
+                      >
+                        Portal de Formularios Ualá
                     </a>
                 </div>
 
             </div>
 
-            <div class="faq-footer" style="margin-top: 30px; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 8px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 0.8rem;">
+            <div class="faq-footer recuadro-tenue">
+                <div class="grilla-2">
                     <div>
-                        <strong style="color: var(--primary);">CBU:</strong> Clave Bancaria (Ualá Recaudadora). <br>
+                        <strong class="texto-acento">CBU:</strong> Clave Bancaria (Ualá Recaudadora). <br>
                         Uso: Acuerdos formales.
                     </div>
                     <div>
-                        <strong style="color: var(--primary);">CVU:</strong> Clave Virtual (Billetera personal). <br>
+                        <strong class="texto-acento">CVU:</strong> Clave Virtual (Billetera personal). <br>
                         Uso: Pagos espontáneos.
                     </div>
                 </div>
@@ -634,7 +642,7 @@
              hábiles como mínimo, así que el operador vuelve en otra sesión y no hay nada
              en memoria que heredar. -->
         <section id="guia" class="pagina-oculta card">
-            <div class="welcome-header" style="text-align: left; margin-bottom: 25px;">
+            <div class="welcome-header bloque-izq">
                 <h2>Manual de uso</h2>
                 <p>Cómo trabajar con el dashboard, qué políticas aplica y qué cuidar en cada gestión. Vigente desde el 16/09/2026.</p>
             </div>
@@ -773,8 +781,8 @@
                 <div class="input-container">
                     <label for="refiPropNombre">Nombre del cliente (opcional)</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">👤</span>
-                        <input type="text" id="refiPropNombre" placeholder="Ej: Juan" style="padding-left: 45px;">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-usuario"/></svg></span>
+                        <input class="con-icono" type="text" id="refiPropNombre" placeholder="Ej: Juan">
                     </div>
 
                     <label>Productos que entran en la refinanciación</label>
@@ -822,7 +830,7 @@
                     <small class="nota-campo">Ualá tarda 7 días hábiles como mínimo en aprobar el plan. No contempla feriados: si la semana tiene uno, sumá margen.</small>
 
                     <div id="refiPropErrores" class="errores-campo"></div>
-                    <button id="btnCopiarPropuestaRefi" class="btn-main" style="width: 100%;">Copiar propuesta</button>
+                    <button id="btnCopiarPropuestaRefi" class="btn-main btn-ancho-completo">Copiar propuesta</button>
                 </div>
             </div>
 
@@ -830,8 +838,8 @@
                 <div class="input-container">
                     <label for="refiConfNombre">Nombre y apellido del cliente</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">👤</span>
-                        <input type="text" id="refiConfNombre" placeholder="Ej: Juan Pérez" style="padding-left: 45px;">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-usuario"/></svg></span>
+                        <input class="con-icono" type="text" id="refiConfNombre" placeholder="Ej: Juan Pérez">
                     </div>
 
                     <label>Productos que entran en la refinanciación</label>
@@ -880,12 +888,12 @@
 
                     <label for="refiConfDiaVenc">Día de vencimiento de las cuotas</label>
                     <div class="input-wrapper">
-                        <span class="currency-symbol">📅</span>
-                        <input type="number" id="refiConfDiaVenc" min="1" max="31" placeholder="10" style="padding-left: 45px;">
+                        <span class="currency-symbol"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg></span>
+                        <input class="con-icono" type="number" id="refiConfDiaVenc" min="1" max="31" placeholder="10">
                     </div>
 
                     <div id="refiConfErrores" class="errores-campo"></div>
-                    <button id="btnCopiarConfirmacionRefi" class="btn-main" style="width: 100%;">Copiar confirmación</button>
+                    <button id="btnCopiarConfirmacionRefi" class="btn-main btn-ancho-completo">Copiar confirmación</button>
                 </div>
             </div>
         </section>
@@ -896,7 +904,7 @@
         <div id="panelCarritoPropuestas" class="panel-propuesta" style="display:none;">
             <div class="panel-propuesta-head">
                 <span id="propuestaBadge"></span>
-                <button class="btn-limpiar" onclick="Propuestas.limpiar()">✕ Limpiar</button>
+                <button class="btn-limpiar" onclick="Propuestas.limpiar()">Limpiar</button>
             </div>
             <div id="propuestaLista"></div>
             <div class="panel-propuesta-instancia">

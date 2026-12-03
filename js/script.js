@@ -1053,9 +1053,9 @@ function detalleQuita(opcion) {
 }
 
 function botonesOfertaQuita(id) {
-    return `<button class="copiar-btn" onclick="copiarChatQuita('${id}', this)">💬 Copiar</button> ` +
-        `<button class="copiar-btn" onclick="generarPDFQuitaDesdeOferta('${id}')">📄 PDF</button> ` +
-        `<button class="copiar-btn btn-agregar" onclick="agregarOfertaQuita('${id}')">➕ Sumar</button>`;
+    return `<button class="copiar-btn" onclick="copiarChatQuita('${id}', this)">Copiar</button> ` +
+        `<button class="copiar-btn" onclick="generarPDFQuitaDesdeOferta('${id}')">PDF</button> ` +
+        `<button class="copiar-btn btn-agregar" onclick="agregarOfertaQuita('${id}')">Sumar</button>`;
 }
 
 function renderPagoUnico(opciones) {
