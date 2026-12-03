@@ -1,6 +1,6 @@
 /**
- * Tema de fiestas: decide si está activo, maneja el botón del encabezado, la nieve y los
- * adornos de los PDF. La decisión inicial la toma el script inline del <head> (para que no
+ * Tema de fiestas (solo pantalla): decide si está activo y maneja el botón del encabezado y la
+ * decoración. La decisión inicial la toma el script inline del <head> (para que no
  * parpadee); acá se reusa la misma regla.
  *
  * Preferencia en localStorage "co_re_temporada": "on" | "off" | (vacío = automático).
@@ -100,83 +100,11 @@ window.Temporada = (function () {
     aplicar(on);
   }
 
-  // ---------- PDF ----------
-  // Se envuelven encabezadoPDF y piePDF de script.js: solo se agrega dibujo encima, el
-  // contenido del acuerdo no cambia. El texto del WhatsApp no se toca.
-  function adornarEncabezado(doc) {
-    // Copitos en la franja roja, lejos del título.
-    doc.setFillColor(255, 255, 255);
-    [[84, 8, .6], [96, 18, .5], [108, 6, .7], [120, 27, .5], [132, 12, .6], [92, 30, .4],
-     [140, 24, .5], [102, 13, .4], [114, 20, .6], [126, 5, .4], [148, 9, .5], [80, 24, .5]]
-      .forEach(([x, y, r]) => doc.circle(x, y, r, "F"));
-
-    // Gorrito sobre la esquina del logo.
-    doc.setFillColor(153, 27, 27);
-    doc.triangle(17.5, 9.5, 29.5, 9.5, 33.5, 2.2, "F");
-    doc.setFillColor(255, 255, 255);
-    doc.roundedRect(16.5, 8.6, 14, 2.6, 1.2, 1.2, "F");
-    doc.circle(33.8, 2.2, 1.4, "F");
-
-    // Guirnalda colgando del borde inferior de la franja.
-    const W = 210, base = 36, sag = 3.2, paso = 17.5;
-    doc.setDrawColor(36, 92, 60);
-    doc.setLineWidth(0.5);
-    const colores = [[229, 72, 77], [242, 193, 78], [63, 184, 113], [96, 165, 250]];
-    let i = 0;
-    for (let x = 0; x < W; x += paso) {
-      const pts = [];
-      for (let k = 0; k <= 10; k++) {
-        const t = k / 10;
-        pts.push([x + paso * t, base + Math.sin(Math.PI * t) * sag]);
-      }
-      for (let k = 1; k < pts.length; k++) doc.line(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1]);
-      const [r, g, b] = colores[i++ % colores.length];
-      doc.setFillColor(r, g, b);
-      doc.ellipse(x + paso / 2, base + sag + 1.6, 0.95, 1.3, "F");
-    }
-  }
-
-  function arbolito(doc, x, yBase, h) {
-    doc.setFillColor(47, 158, 91);
-    doc.triangle(x - h * 0.42, yBase - h * 0.2, x + h * 0.42, yBase - h * 0.2, x, yBase - h * 0.75, "F");
-    doc.triangle(x - h * 0.34, yBase - h * 0.5, x + h * 0.34, yBase - h * 0.5, x, yBase - h * 0.98, "F");
-    doc.setFillColor(138, 90, 59);
-    doc.rect(x - h * 0.07, yBase - h * 0.2, h * 0.14, h * 0.16, "F");
-    doc.setFillColor(242, 193, 78);
-    doc.circle(x, yBase - h * 0.98, h * 0.07, "F");
-  }
-
-  function adornarPie(doc) {
-    arbolito(doc, 11, 295.5, 11);
-    arbolito(doc, 199, 295.5, 11);
-    doc.setFontSize(7);
-    doc.setTextColor(242, 193, 78);
-    doc.text("Felices fiestas", 199, 286.2, { align: "right" });
-  }
-
-  function envolverPDF() {
-    if (typeof window.encabezadoPDF === "function") {
-      const original = window.encabezadoPDF;
-      window.encabezadoPDF = function (doc) {
-        const r = original.apply(this, arguments);
-        if (estaActiva()) { try { adornarEncabezado(doc); } catch (e) { /* adorno opcional */ } }
-        return r;
-      };
-    }
-    if (typeof window.piePDF === "function") {
-      const original = window.piePDF;
-      window.piePDF = function (doc) {
-        const r = original.apply(this, arguments);
-        if (estaActiva()) { try { adornarPie(doc); } catch (e) { /* adorno opcional */ } }
-        return r;
-      };
-    }
-  }
+  // Los PDF no llevan adornos de fiestas: son documentos del acuerdo, la temporada es solo de pantalla.
 
   function iniciar() {
     const btn = document.getElementById("btnFiestas");
     if (btn) btn.addEventListener("click", alternar);
-    envolverPDF();
     aplicar(estaActiva());
   }
 
